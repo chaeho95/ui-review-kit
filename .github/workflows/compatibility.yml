@@ -1,0 +1,63 @@
+name: Compatibility
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Tests to run
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - windows-e2e
+          - node-versions
+
+permissions:
+  contents: read
+
+jobs:
+  # Windows has rules of its own for paths, signals and files that another program has open.
+  windows-e2e:
+    if: inputs.suite == 'all' || inputs.suite == 'windows-e2e'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          HUSKY: '0'
+      - run: pnpm run build
+      - run: pnpm --filter ui-review-kit exec playwright install chromium
+      - run: pnpm run test
+      - run: node scripts/run-e2e.mjs
+
+  # The repository builds with the version in .nvmrc. The published CLI supports these as well.
+  node-versions:
+    if: inputs.suite == 'all' || inputs.suite == 'node-versions'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 24, 26]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          HUSKY: '0'
+      - run: pnpm run build
+      - run: pnpm --filter ui-review-kit exec playwright install --with-deps chromium
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run the end-to-end scripts on Node.js ${{ matrix.node }}
+        run: node scripts/run-e2e.mjs

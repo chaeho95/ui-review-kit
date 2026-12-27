@@ -56,6 +56,7 @@ test('Prettier skips generated output and still covers workflows, JSON and Markd
   }
   for (const [file, parser] of [
     ['.github/workflows/ci.yml', 'yaml'],
+    ['.github/workflows/compatibility.yml', 'yaml'],
     ['action.yml', 'yaml'],
     ['packages/cli/ui-review-kit.schema.json', 'json'],
     ['docs/cli.md', 'markdown'],
@@ -153,10 +154,29 @@ test('ESLint ignores generated output and nothing else', async () => {
   assert.equal(JSON.parse(read('package.json')).scripts.lint, 'eslint . --max-warnings=0');
 });
 
-test('CI runs the CLI on the oldest Node.js version that the package supports', () => {
+test('pull requests keep the required checks and compatibility runs only on request', () => {
+  const ci = read('.github/workflows/ci.yml');
+  const jobs = ci.slice(ci.indexOf('\njobs:\n'));
+  assert.deepEqual(Array.from(jobs.matchAll(/^ {2}([\w-]+):$/gm), (match) => match[1]).sort(), [
+    'check',
+    'e2e',
+    'windows-worktree',
+  ]);
+  assert.match(ci, /^ {2}pull_request:$/m);
+  const manual = read('.github/workflows/compatibility.yml');
+  const triggers = manual.slice(manual.indexOf('\non:\n'), manual.indexOf('\npermissions:'));
+  assert.deepEqual(
+    Array.from(triggers.matchAll(/^ {2}([\w-]+):/gm), (match) => match[1]),
+    ['workflow_dispatch'],
+  );
+  assert.match(manual, /^ {2}windows-e2e:$/m);
+  assert.match(manual, /^ {2}node-versions:$/m);
+});
+
+test('the compatibility workflow runs the CLI on the oldest Node.js version that the package supports', () => {
   const major = (range) => Number(/\d+/.exec(range)[0]);
   const oldest = major(JSON.parse(read('packages/cli/package.json')).engines.node);
-  const matrix = /^ {8}node: \[([\d, ]+)\]$/m.exec(read('.github/workflows/ci.yml'));
+  const matrix = /^ {8}node: \[([\d, ]+)\]$/m.exec(read('.github/workflows/compatibility.yml'));
   assert.ok(matrix, 'The CI workflow names no Node.js versions');
   const tested = matrix[1].split(',').map(Number);
   assert.equal(tested[0], oldest);
