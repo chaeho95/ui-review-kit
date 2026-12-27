@@ -15,7 +15,7 @@ Follow this loop for every check.
 4. Report the evidence and any gaps. Edit the app only if the user requested a fix.
 5. After a fix, repeat the same check in a new output directory so you can compare both runs.
 
-This guide matches version 0.12.5. The [MCP guide](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md) covers client setup, the tools and desktop clients. [Design tokens and components](https://github.com/chaeho95/ui-review-kit/blob/main/docs/design-evidence.md) has the rules of the source helper and the policy format, and [Troubleshooting](https://github.com/chaeho95/ui-review-kit/blob/main/docs/troubleshooting.md) lists the causes of a failed run.
+This guide matches version 0.12.6. The [MCP guide](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md) covers client setup, the tools and desktop clients. [Design tokens and components](https://github.com/chaeho95/ui-review-kit/blob/main/docs/design-evidence.md) has the rules of the source helper and the policy format, and [Troubleshooting](https://github.com/chaeho95/ui-review-kit/blob/main/docs/troubleshooting.md) lists the causes of a failed run.
 
 If the CLI or the browser does not start, run `pnpm exec urk doctor --json` and follow `checks[].fix`. When `doctor` reports a guide for another version, ask the user before you run `pnpm exec urk init --skill --force`, because it replaces local edits.
 
@@ -52,20 +52,20 @@ For a signed-in inspection, comparison or audit, pass `storageState` (a file pat
 }
 ```
 
-The JSON above is an `inspect_url` request. Without MCP, choose one matching command below. The first two commands need running servers. The third needs a trusted Vite checkout with a `dev` script, a local `main` branch and installed dependencies. Replace `/pricing` with a page that exists in your app. If the project has the matching CLI, use `pnpm exec urk` in place of `pnpm dlx ui-review-kit@0.12.5`.
+The JSON above is an `inspect_url` request. Without MCP, choose one matching command below. The first two commands need running servers. The third needs a trusted Vite checkout with a `dev` script, a local `main` branch and installed dependencies. Replace `/pricing` with a page that exists in your app. If the project has the matching CLI, use `pnpm exec urk` in place of `pnpm dlx ui-review-kit@0.12.6`.
 
 ```bash
 # One server
-pnpm dlx ui-review-kit@0.12.5 inspect http://127.0.0.1:3000 --no-config \
+pnpm dlx ui-review-kit@0.12.6 inspect http://127.0.0.1:3000 --no-config \
   --routes /pricing --viewports mobile --out .ui-review-kit/pricing --json
 
 # Two servers
-pnpm dlx ui-review-kit@0.12.5 \
+pnpm dlx ui-review-kit@0.12.6 \
   --no-config --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 \
   --routes /pricing --viewports mobile --out .ui-review-kit/compare --no-open --json
 
 # The working tree against a local Git ref
-pnpm dlx ui-review-kit@0.12.5 \
+pnpm dlx ui-review-kit@0.12.6 \
   --no-config --base-ref main \
   --serve-cmd "pnpm dev --host 127.0.0.1 --port {port} --strictPort" \
   --routes /pricing --viewports mobile --out .ui-review-kit/git --no-open --json
@@ -132,7 +132,7 @@ For MCP, read `code`, `message` and `hint` in the first error text block. Retry 
 | `NAVIGATION_FAILED`   | Check the URL and server response time. Adjust `--timeout` if the page needs more time.                              |
 | `SERVER_START_FAILED` | Read the server output. Check the Git ref, port and readiness path. Use `--base-setup-cmd` for base dependencies.    |
 | `CONFIG_ERROR`        | Check JSON keys and types. Use `--no-config` to isolate CLI options.                                                 |
-| `INVALID_ARGS`        | Check the tool schema or run `pnpm dlx ui-review-kit@0.12.5 --help`. For a storage state file, save the state again. |
+| `INVALID_ARGS`        | Check the tool schema or run `pnpm dlx ui-review-kit@0.12.6 --help`. For a storage state file, save the state again. |
 | `RUNTIME_ERROR`       | Read the hint. For `Failed to capture`, check for stalled fonts or scripts before raising `--timeout`.               |
 
 ## Review sign-in and role-specific screens

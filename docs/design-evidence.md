@@ -10,7 +10,7 @@ The [agent guide](agents.md#install-the-agent-guide) includes the source helper.
 
 ## Run the source helper
 
-Give the agent access to the matching source checkout and the running app. The [agent guide](https://github.com/chaeho95/ui-review-kit/blob/v0.12.5/SKILL.md#check-design-tokens-and-shared-components) explains how to trace styles and imports, then verify their effect in the browser. The CLI and MCP tools capture runtime evidence. The agent checks project conventions in the source.
+Give the agent access to the matching source checkout and the running app. The [agent guide](https://github.com/chaeho95/ui-review-kit/blob/v0.12.6/SKILL.md#check-design-tokens-and-shared-components) explains how to trace styles and imports, then verify their effect in the browser. The CLI and MCP tools capture runtime evidence. The agent checks project conventions in the source.
 
 Run the helper at the root of a trusted Git checkout with at least one commit. It reads your local changes, including staged edits and new files that Git hasn't ignored. It prints a JSON inventory to the terminal.
 
