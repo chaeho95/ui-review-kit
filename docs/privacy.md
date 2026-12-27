@@ -2,33 +2,42 @@
 
 # Private data
 
-The CLI needs no account and sends no usage data. It opens the addresses that you name and writes the results to the output folder. The GitHub action also uploads them as an artifact of your workflow, unless you set `upload-artifact: 'false'`.
+For a first run, choose a route with test data. Exclude `.ui-review-kit/` and `.auth/` from version control. If you use `--out` or `--markdown-out` elsewhere, check those paths too.
+
+The CLI works without a ui-review-kit account. It writes results locally and sends no usage data. The browser still contacts the services your app uses. If you [send a header](auth.md#send-a-header), check third-party requests before you run the command.
+
+The [GitHub action](ci.md) uploads an artifact by default and tries to comment on pull requests. Turn off both options if you want only a job summary and logs.
 
 ## What a report contains
 
-| Data                                                                          | In the results                                                             |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| The page as it looks                                                          | Yes, as screenshots, with everything that the account of the check can see |
-| Console messages                                                              | Yes, as the page wrote them                                                |
-| Addresses and query strings of your routes                                    | Yes                                                                        |
-| Method, path and status of requests, and the top-level keys of JSON responses | Yes, without query strings and values                                      |
-| A user name and password in front of the host of a URL                        | No                                                                         |
-| Header values                                                                 | No                                                                         |
-| The contents of a storage state file                                          | No                                                                         |
-| The value of a `fill` step                                                    | Not as text, but the screenshot shows what the field shows                 |
+| Data                                                                          | In the results                                                            |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Page content                                                                  | Screenshots can include anything visible to the test account.             |
+| Console messages                                                              | Recorded errors can include the values the app logs.                      |
+| Addresses and query strings of your routes                                    | Yes                                                                       |
+| Method, path and status of requests, and the top-level keys of JSON responses | Yes, without query strings and values                                     |
+| Username and password in a target URL                                         | No                                                                        |
+| Header values                                                                 | No separate field. Check the page and console for values the app repeats. |
+| The contents of a storage state file                                          | No copy of the file. The signed-in page can contain private data.         |
+| The value of a `fill` step                                                    | No separate field. The value may be visible in the screenshot.            |
 
 ## Keep credentials out of reports
 
-A target URL can carry a user name and password, in the form `http://USER:PASSWORD@HOST`. The browser signs in to that origin with them. Reports, image names, error messages and tool responses show the address without them. Values from `--header` and the contents of a `--storage-state` file stay out of every output as well. An error about a wrong argument or config file names the flag or field. It repeats the value only when that is an address without its sign-in, the path of a file, or a short word or number such as `tablet` or `30s`. A header without quotes therefore does not end up in a CI log. The `audit` command does not accept a URL with credentials.
+For comparisons and `inspect`, the CLI strips the username and password from a target such as `http://USER:PASSWORD@HOST` when it records the address. The `audit` command rejects a URL with credentials.
 
-Reports copy console messages and route query strings as the page and the command wrote them. Keep secrets out of both.
+The CLI doesn't add the headers or the storage state file to a report as separate fields. But if the app logs a header value with `console.error`, that value can appear in `inspect --json`. Check what the app renders and logs before sharing the output.
+
+Keep secrets out of route query strings. The report includes those URLs.
+
+A comparison embeds the screenshots in both `report.html` and `report.json`. Removing `images/` leaves those copies intact. If the capture contains private data, correct the test fixture and rerun in a fresh output folder before sharing.
 
 ## Before you share a report
 
 1. Use a test account for pages behind a sign-in. Screenshots can include whatever that account sees.
-2. Look through the screenshots and console messages.
+2. Look through screenshots, console messages and URLs in every file you intend to send, including any JSON or Markdown summary.
 3. Keep sign-in state files outside version control. Anyone who has such a file can use the session.
-4. In GitHub Actions, everyone who can read the repository can download the artifact. In a public repository, set `upload-artifact: 'false'` for private pages.
+4. For a private page, prefer a local run. Before using GitHub Actions, review the URLs, query strings, route names and warnings that may appear in logs and the job summary.
+5. Set `upload-artifact: 'false'` to skip the report upload and `comment: 'false'` to skip the PR comment. A generated job summary can still appear. Neither switch hides the workflow logs.
 
 [`urk mcp-http`](mcp.md#share-a-read-only-report) shares one report with an MCP client. It listens on your own computer only and asks for a token.
 

@@ -4,23 +4,32 @@
 
 ## Upgrade to 0.12.3
 
-Run `pnpm add -D ui-review-kit@0.12.3` in the project and restart your MCP client. Review any local edits in the agent guide, then run `pnpm exec urk init --skill --force` to [refresh it](agents.md#install-the-agent-guide). This patch keeps the exit codes, the fields of the JSON output, report schema `0.1` and the names of all options, MCP tools and action inputs of 0.12.0.
+New to the CLI? [Install it and run your first check](getting-started.md). If you already use it, run `pnpm exec urk --version` in your project before updating. For migrations from [0.11](#results-that-can-differ) or [0.10](#changes-in-0110), read the changes that affect your workflow before comparing old and new results.
 
-A workflow that pins the action to `v0.12` gets this version without a change. If it pins `v0.11`, it stays on the 0.11 line. Change the pin to `chaeho95/ui-review-kit@v0.12` to move, and read [the runs that can end with another result](#results-that-can-differ) first.
+Updating the project dependency leaves version numbers in one-time commands, MCP settings and GitHub workflows unchanged. Check the entries you use.
 
-On Windows, a run now waits up to two seconds for a file that another program has open. A virus scanner can open each new file for a moment, and Windows lets nobody move or delete the file until then. Up to 0.12.2, the run ended with exit code 2 at once. An audit also left the folder `.audit-in-progress` behind, and every later audit in the same directory stopped until you deleted it.
+| Entry point                            | What to update                                                                                                       |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Project dependency                     | Run `pnpm add -D ui-review-kit@0.12.3` and check `pnpm exec urk --version`. Install the requested browser if needed. |
+| One-time command or pinned MCP command | Update the version in `dlx` or `npx`. Restart the MCP client after changing its entry.                               |
+| Local MCP installation                 | Verify the registered Node.js and CLI paths. Restart the client.                                                     |
+| Copied agent guide                     | Review and preserve local edits before `pnpm exec urk init --skill --force` replaces files.                          |
+| GitHub Actions                         | Check the action ref and any `version` or `cli-path` override in the workflow.                                       |
 
-A temporary folder that cannot be deleted no longer turns a saved result into an error.
+After updating, run `pnpm exec urk doctor` in the same shell. If the only warning concerns the [agent guide](agents.md#install-the-agent-guide), you can still run comparisons. Rerun a familiar route in a fresh `--out` folder. Check the route and account in both screenshots, then compare the result with the previous run.
 
-A comparison now matches the captures of base and head by the time since each page loaded. Up to 0.12.2, it matched them by their number. When a busy computer held up one capture for two seconds or more, head could show a later state than base, and an unchanged page failed with a visual change or a console error that both builds have.
+Version 0.12.3 keeps the exit codes, JSON fields, report schema `0.1` and option, MCP tool and action input names from 0.12.0.
 
-A check that uses a saved sign-in state now lists a [warning](checks.md#warnings-about-a-capture) if the state holds nothing for the address of the page, or a token in `localStorage` for another port of the same host. Both versions show the same sign-in screen then, and up to 0.12.2 such a comparison passed without a hint. This happens with `--base-ref`, which opens `127.0.0.1` on free ports. The warning does not change the exit code. [Use the state](auth.md#use-the-state) says where a sign-in works.
+The `v0.12` action follows patch releases on that line unless you override the CLI version or path. A workflow pinned to `v0.11` stays on 0.11. Review [results that can differ](#results-that-can-differ) before switching to `chaeho95/ui-review-kit@v0.12`.
 
-The warning about expired cookies now also counts cookies that are marked as secure on `localhost`, because the browser sends them there over plain HTTP.
+### What changed in 0.12.3
 
-The guides are now split by topic, and [their list](README.md) shows the order. The README is a summary. Links from earlier versions lead to the new pages.
+- **Windows file locks.** The CLI now waits up to two seconds for a file another program has open. Earlier versions could exit 2 immediately and leave an `.audit-in-progress` folder that blocked later audits. See [how to recover an audit](audit.md#keep-or-replace-an-audit).
+- **Temporary files.** Failure to remove a temporary folder no longer turns a saved result into an error.
+- **Capture timing.** The CLI now pairs screenshots by elapsed time since each page loaded. Earlier versions paired them by sequence number. On a busy machine, a slow capture could make head appear to change or report a console error that both builds shared.
+- **Signed-in pages.** Check [capture warnings](checks.md#warnings-about-a-capture) even after exit 0. A saved state may have no credentials for the target, or its `localStorage` token may belong to another port on the same host. Git comparisons start servers on free ports, so both sides can show the same sign-in screen. [Check where a session works](auth.md#use-the-state). The expired-cookie warning now also counts secure cookies on `localhost` over HTTP.
 
-A security problem can now be [reported in private](https://github.com/chaeho95/ui-review-kit/security/policy).
+The [guide index](README.md) groups the documentation by task. The [security policy](https://github.com/chaeho95/ui-review-kit/security/policy) explains how to report a problem privately.
 
 ## Changes in 0.12.2
 
@@ -44,7 +53,7 @@ The box with the capture warnings is titled "Capture warnings". The old title, "
 
 The meaning of the exit codes, report schema `0.1` and the names of all options, MCP tools and action inputs stay the same as in 0.11.0.
 
-The first part below lists the runs that can end with another result than in 0.11.0.
+Review these differences if your CI job started failing after the upgrade.
 
 ### Results that can differ
 
@@ -56,7 +65,7 @@ A page that still changes after its first capture is captured again until two ca
 
 The path of a target URL [now counts](compare.md#use-a-url-with-a-path). Earlier versions dropped it, so `inspect http://127.0.0.1:3000/pricing` checked `/`, and two previews such as `/pr-1/` and `/pr-2/` on one host were compared as the same page and passed. If you pass a URL with a path and `--routes` that start at the root of the host, remove the path from the URL. When both URLs of a comparison name the same page, the `routes` of a config file are not checked, and a note on stderr says so. The same rule applies to `inspect_url`, `compare_urls`, the action and scenario plans. A full address in `--routes` now ends with exit 2, and a page that answers with an HTTP error on both builds adds a warning.
 
-The base checkout of `--base-ref` and `compare_git_ref` now has [packages of its own](compare.md#compare-your-working-tree-with-git). A change in a shared package of a workspace is found, where earlier versions compared the current package with itself. A build or generated files that Git ignores in such a package still come from your project, and a warning names the package when it changed. Base and head no longer share the cache of a development server. Next.js 16 works without a setup command. Checkout hooks no longer run in the temporary worktree.
+The base checkout of `--base-ref` and `compare_git_ref` now has [packages of its own](compare.md#compare-your-working-tree-with-git). A change in a shared package of a workspace is found, where earlier versions compared the current package with itself. A build or generated files that Git ignores in such a package still come from your project, and a warning names the package when it changed. Base and head no longer share the cache of a development server. Next.js 16 can use this default outside Windows when dependencies match. [Windows needs a setup command](compare.md#packages-of-the-base-version). Checkout hooks no longer run in the temporary worktree.
 
 The action now follows `failOn` and `crawl` of a config file when the inputs `fail-on` and `crawl` are not set. It used to pass `--fail-on regressions` in every run, so a job with `"failOn": "visual"` in the file can now fail on visual changes. If the package cannot be downloaded, the action reports exit code 2 instead of 1. It installs the browser with the Playwright version of the CLI, where it used to take the version of your project.
 
@@ -64,11 +73,11 @@ The action now follows `failOn` and `crawl` of a config file when the inputs `fa
 
 Errors about wrong arguments and config files no longer repeat [a value that can be a secret](privacy.md#keep-credentials-out-of-reports). Earlier versions could print a header value, a password in a URL or the content of a sign-in state, for example when a header was passed without quotes. If that happened in a CI log, replace the secret. A header with an invalid name or a control character in its value now ends with exit 2. The browser sent such a request before, and a Node.js server answered it with an empty HTTP 400 page. A config file or scenario plan that starts with a byte order mark, as some editors on Windows write it, is now accepted.
 
-With pnpm 11 and 12, earlier versions could change the packages of your project during a comparison with `--base-ref` or `compare_git_ref`. If a command or a package is missing since then, delete `node_modules` and run `pnpm install`.
+With pnpm 11 and 12, earlier versions could change the packages of your project during a comparison with `--base-ref` or `compare_git_ref`. If a command or package is missing, check for unintended changes to your manifests and lockfile. Restore the expected dependency versions and run `pnpm install --frozen-lockfile` with your project's lockfile.
 
 ### Speed and size
 
-A comparison loads the base and head page of a check at the same time, which takes about half the time of loading them one after the other. Up to twice as many pages are open at once. Set `--concurrency 1` to load one page at a time. Scenarios still finish the base side before they start the head side.
+A comparison loads base and head in parallel. The time saved depends on your servers and machine. Up to twice as many pages are open at once. Set `--concurrency 1` to load one page at a time. Scenarios still finish the base side before they start the head side.
 
 Diff images are now palette PNGs, which makes them much smaller. The pixels are the same. A script that reads a `*-diff.png` file needs a PNG library that supports palettes, as nearly all do.
 
@@ -78,7 +87,7 @@ A comparison with many large screenshots no longer ends with `Invalid string len
 
 A page with a script that never yields can no longer block a run for good. Depending on the moment in which the page stopped, earlier versions waited without end in a comparison, an inspection, a crawl, a scenario or an audit. The run now ends with exit code 2 after a limit, and the error of a comparison, an inspection or a scenario names the page.
 
-A run that cannot write its results to `--out` or `--markdown-out` now stops before it captures a page, for example when the path is a file or a directory has the name `report.html`. Ctrl+C while a run saves its results no longer loses them: the run finishes the save and then ends with exit code 130. Two runs that end at the same moment in one output directory no longer fail with `ENOENT` or mix their files. An unexpected error always ends with exit code 2. Version 0.11.0 could end `scenario` and `doctor` with a stack trace and exit code 1, which means a failed policy. `scenario`, `history` and `mcp-http` accept `--help`.
+A run that cannot write its results to `--out` or `--markdown-out` now stops before it captures a page, for example when the path is a file or a directory has the name `report.html`. If you press Ctrl+C while the CLI writes the results, it finishes saving them and exits 130. Two runs that end at the same moment in one output directory no longer fail with `ENOENT` or mix their files. An unexpected error always ends with exit code 2. Version 0.11.0 could end `scenario` and `doctor` with a stack trace and exit code 1, which means a failed policy. `scenario`, `history` and `mcp-http` accept `--help`.
 
 A comparison with `--base-ref` or `compare_git_ref` that runs inside a Git hook of a linked worktree now starts the base server in the right directory. Earlier versions started it in the root of the repository when the project was in a subdirectory, and a `--base-setup-cmd` that called Git changed the index of the checkout.
 
@@ -100,7 +109,7 @@ The report viewer now shows selected buttons, tabs and checks in Windows high co
 
 The exit codes, report schema `0.1`, the first four MCP tools with their inputs and the `audit --json` error shape stay the same as in 0.10.3. The inputs and outputs of the action are unchanged.
 
-The `audit` command accepts [`--header "Name:Value"`](audit.md#choose-a-page-state) for a page that needs a token or a preview header. Repeat the flag for more headers. The value stays out of the reports, the output and the error text. Audits without the flag behave as before.
+The `audit` command accepts [`--header "Name:Value"`](audit.md#choose-a-page-state) for a page that needs a token or a preview header. Repeat the flag for more headers. The CLI omits the header value from its own diagnostics. A page can still display it in a screenshot or include it in a message. Audits without the flag behave as before.
 
 A [scenario plan](scenarios.md) accepts `routes` and `viewports` lists in place of `route` and `viewport`, and a role accepts [`expectedStatus`](scenarios.md#expect-a-refusal). Existing plans, output folders and exit codes stay the same. A `failure` object also names its `route` and `viewport`. In `report.json`, a check of a role with an expected status has a new optional `documentStatus` field. The HTML report marks a check with an unexpected status as failed. Reports without the field look as before.
 

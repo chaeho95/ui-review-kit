@@ -74,9 +74,15 @@ test(name, { concurrency }, async (t) => {
         return;
       }
       if (_req.url === '/expired-view') {
-        res.end(
-          '<!doctype html><main id="private-fixture">Member</main><script>setTimeout(()=>{document.body.innerHTML="<main>Sign in</main>"},300)</script>',
-        );
+        // Expire the session when capture adds its style, after the visible step has passed.
+        res.end(`<!doctype html><main id="private-fixture">Member</main><script>
+          const observer = new MutationObserver(() => {
+            if (!document.head.querySelector('style')) return;
+            observer.disconnect();
+            document.body.innerHTML = '<main>Sign in</main>';
+          });
+          observer.observe(document.head, { childList: true });
+        </script>`);
         return;
       }
       res.end(

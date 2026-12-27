@@ -1,0 +1,9 @@
+{
+  "baseRef": "main",
+  "serveCmd": "WATCHPACK_POLLING=true pnpm dev --webpack --hostname 127.0.0.1 --port {port}",
+  "readyPath": "/pricing",
+  "readyTimeout": 90000,
+  "routes": ["/pricing"],
+  "viewports": ["mobile"],
+  "open": false
+}

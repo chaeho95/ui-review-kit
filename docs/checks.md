@@ -2,23 +2,27 @@
 
 # What the checks measure
 
-| Area           | What the result lists                                                                             | Fails a run by default                       |
+For a comparison, start with the changes that are new on head. For example, a banner that grows from 375px to 520px on a 375px viewport can trigger two findings. The screenshots differ, and the page now scrolls sideways. The new overflow alone triggers exit 1 under the default policy.
+
+| Area           | What the result lists                                                                             | Does it fail by default?                     |
 | -------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | Screenshots    | Changed pixels and areas, recolored parts, content that moved, a page that grew or shrank         | No, add `--fail-on visual`                   |
-| Layout         | Content that runs past the edge of the screen, also inside a dialog, and images that did not load | Yes                                          |
-| Console        | Errors, uncaught exceptions and hydration warnings                                                | Yes                                          |
-| Network        | `fetch` and XHR calls that answer with HTTP 400 or higher                                         | Yes                                          |
+| Layout         | Content that runs past the edge of the screen, also inside a dialog, and images that did not load | Yes, for new issues                          |
+| Console        | Errors, uncaught exceptions and hydration warnings                                                | Yes, for new errors                          |
+| Network        | Matching fetch and XHR responses that change from below 400 to 400 or higher                      | Yes                                          |
 | JSON responses | Top-level keys that an API added or removed                                                       | No                                           |
 | Accessibility  | Violations of the axe-core rules, and rules that a person has to check                            | No, add `--fail-on accessibility` to `audit` |
-| Design         | Headings no larger than the text, tight line spacing, uneven lists                                | Never, only `audit` lists it                 |
+| Design         | Headings no larger than the text, tight line spacing, uneven lists                                | No. Only `audit` lists these observations.   |
 
-A comparison counts only what is new. An error that the old version logs as well stays visible in the report and does not fail the run.
+`inspect` counts fetch and XHR responses with HTTP status codes of 400 or higher. A comparison lists requests that appear only in `head` under added requests. Their status codes alone don't trigger a network regression. A new console error from the same request can still fail the check.
+
+The report keeps console errors that also occurred on base. Those existing errors do not fail the comparison.
 
 `audit` makes the last two checks. Its own guide, [Review accessibility and design](audit.md), describes them. This page covers the others.
 
 ## Screenshots
 
-Chromium captures the full page at a device scale factor of 1 with the light color scheme. Before the capture, the collector does the following:
+Chromium captures the full page at a device scale factor of 1. The default color scheme is light. The `mobile` preset is a 375x812 viewport in Chromium. Check touch behavior and device-specific rendering on the target device. The collector prepares the page in this order.
 
 - It waits up to three seconds for network idle and for web fonts.
 - It loads lazy images and waits up to three seconds for them to decode.
@@ -27,21 +31,21 @@ Chromium captures the full page at a device scale factor of 1 with the light col
 
 Content that a script adds when the page scrolls is missing by default. Add `--scroll-page` to scroll each page to the bottom and back before the capture. The option is off by default because it makes a page that scrolls without end longer. The collector stops after 60 screens and says so in a warning.
 
-Pages render their light theme by default. Add `--color-scheme dark` to ask each page for its dark theme through `prefers-color-scheme`. Both sides of a comparison use the same scheme. The report names it next to the viewports. To review both themes, run once per scheme with a separate `--out` directory. A site that switches themes with a class or a stored preference needs that state set another way, such as `--storage-state`. The `audit` and `scenario` commands accept the same flag and the `colorScheme` config key. The design policy helper has no scheme option.
+Pages render their light theme by default. Add `--color-scheme dark` to ask each page for its dark theme through `prefers-color-scheme`. Both sides of a comparison use the same scheme. The report names it next to the viewports. To review both themes, run once per scheme with a separate `--out` directory. A site that switches themes with a class or a stored preference needs that state set another way, such as `--storage-state`. The `audit` and `scenario` commands both accept `--color-scheme` and the `colorScheme` config key. In a scenario, supply login state per role. The design policy helper has no scheme option.
 
 ### Wait until the page is at rest
 
-The base and head pages of a check load at the same time and are compared at the same time after they loaded, so a server that answers later does not change the result. A clock then shows another time on that side. Cover it with `--mask`. Scenario steps can change data that both sides share, so a scenario loads base first and then head. A comparison with `--concurrency 1` also loads one page at a time. Each side then decides alone when it is at rest.
+A comparison normally loads base and head in parallel. The CLI pairs captures by elapsed time since each page loaded. This helps when one server responds later. A clock can still show different times. Use `--mask` on a clock if it falls outside the review.
 
-A failed repeat capture leaves the screenshot before it available and adds a stability warning. The collector also reports incomplete link discovery and unreadable JSON objects in `captureWarnings`. These warnings do not change the exit policy.
+After the first capture, the CLI waits 250 ms and tries again. If the page changes, it continues looking for two consecutive matching captures for about three seconds. When both sides run together, it looks for a time when both pages were stable. A [scenario](scenarios.md) runs base first and then head, as does a comparison with `--concurrency 1`. Those runs check each side for stability independently.
 
-The collector captures each page again after 250 ms. If the two captures differ, it goes on until two captures in a row match, so a number that counts up or content behind a placeholder is compared in its final state. Layout checks and masks use that state too. When one side of a comparison still moves, both sides capture again. The check uses the first two captures that show both pages at rest at the same time after they loaded. This also holds when a busy computer needs seconds for one capture. Console messages and requests that come after these captures are not part of the check.
+If the page keeps moving, look for a warning that identifies the affected area. If a repeat capture fails, the earlier screenshot remains available. The CLI may also warn about incomplete link discovery or a JSON body it could not read. These warnings do not change the exit policy.
 
-A page has three seconds to come to rest. If it still moves then, the check uses its last capture and lists a warning with the position of the moving content, for example an animated image or a canvas drawing. Cover that area with `--mask`, because it differs in every comparison. Content that appears later than the captures is not part of the check. A [scenario](scenarios.md) with a `visible` step waits for it.
+Content, console events and requests that arrive after the selected captures may be absent from the report. For a page that replaces a placeholder with data, [wait for a visible element](scenarios.md#verify-the-final-screen) that appears only after the data loads.
 
 ### Warnings about a capture
 
-A check lists these warnings under `captureWarnings`:
+Each check includes any of the following warnings in `captureWarnings`.
 
 | Warning                                                   | Meaning                                                                                                   |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -64,17 +68,17 @@ A page with a web font request that never completes, or a script that never yiel
 
 ### Count a visual change
 
-Each check carries `visual.summary`, a plain sentence such as `1 region changed: 10,000 px at x=600, y=4000, 100x100.` The terminal summary, the Markdown summary, the `--json` output, MCP results and the Visual tab all show that sentence, so a person and an agent read the same explanation.
+For a comparison, read `checks[].visual` in the `--json` output or `results[].screenshots` in the saved `report.json`. For example, `visual.summary` contains a plain sentence such as `1 region changed: 10,000 px at x=600, y=4000, 100x100.` The terminal summary, the Markdown summary, the `--json` output, MCP results and the Visual tab all show that sentence, so a person and an agent read the same explanation.
 
-The base and head images are saved at their own sizes. The diff image covers the shared canvas, which is the larger width and the larger height. Pixelmatch compares only the area both screenshots cover, with a threshold of `0.1`, and excludes pixels it identifies as anti-aliased. It judges each pixel on its own, so a small step in color passes however large the area is. A second rule covers that case, see [faint color changes](#faint-color-changes). A pixel outside that area counts as changed if exactly one screenshot covers it and no mask hides it. Compare `overlapDiffRatio` with `paddingDiffPixels` to tell whether the shared area changed or the page grew.
+The base and head images are saved at their own sizes. The diff image covers the shared canvas, which is the larger width and the larger height. Pixelmatch compares only the area both screenshots cover, with a threshold of `0.1`, and excludes pixels it identifies as anti-aliased. It judges each pixel on its own, so a small step in color passes however large the area is. A separate rule detects [faint color changes](#faint-color-changes). A pixel outside that area counts as changed if exactly one screenshot covers it and no mask hides it. Compare `overlapDiffRatio` with `paddingDiffPixels` to tell whether the shared area changed or the page grew.
 
-The CLI counts a visual change when `diffRatio` exceeds `0.001` (0.1%), or when one dense changed region or the size change covers at least 100 pixels. The second rule catches a broken button on a very tall page. `visual.changeReasons` names the rule that applied: `ratio`, `region` or `size`. A region is dense where a 16-pixel tile holds at least six changed pixels, so stray pixels spread thinly over a large area do not count. `visual.regions` lists up to 50 changed regions in canvas pixels. When most of the difference comes from content that moved up or down, `visual.verticalShift` reports where the moved content starts, the offset, and how little differs after realignment. The shift check excludes masked columns from the pixel count and the ratio. Overlapping masks exclude a column once.
+The CLI counts a visual change when `diffRatio` exceeds `0.001` (0.1%), or when one dense changed region or the size change covers at least 100 pixels. The second rule catches a broken button on a very tall page. `visual.changeReasons` lists the rules that applied (`ratio`, `region` or `size`). For the default region rule, a 16x16 tile needs at least six changed pixels to count as dense. Scattered changes can still exceed the ratio threshold. `visual.regions` lists up to 50 changed regions in canvas pixels. When most of the difference comes from content that moved up or down, `visual.verticalShift` reports where the moved content starts, the offset, and how little differs after realignment. The shift check excludes masked columns from the pixel count and the ratio. Overlapping masks exclude a column once.
 
 ### Faint color changes
 
 A page background from `#ffffff` to `#f3f4f6` or a border that moves by one step of a palette changes many pixels by too little for the threshold. The comparison counts such a change when at least 100 pixels turn from the same color into the same other color, each next to another pixel of that change. A photo that was saved again does not qualify. Some of its color pairs repeat as well, but most of the differences around them do not. The two colors must differ by more than `0.01` on the scale that Pixelmatch uses, and by at least three of 255 levels in one channel, so rounding does not count. The soft edges of a recolored letter and the parts of a gradient where no color repeats count together with the area next to them.
 
-`visual.colorChanges` lists up to five of these changes for weak and strong colors alike, largest first:
+`visual.colorChanges` lists up to five changes, largest first. The list includes both weak and strong colors.
 
 ```json
 [{ "base": "#2563eb", "head": "#1d4ed8", "pixels": 27982 }]
@@ -84,7 +88,7 @@ Search the styles for the `head` color to find the edit. Content that only moved
 
 ### Tested edits
 
-The default limits miss some edits that a person would see. This test made one edit at a time to a billing page with eight cards and a table, captured with the desktop viewport on macOS on 2026-12-25:
+The default thresholds can miss visible edits. In this test on macOS on 2026-12-25, each desktop capture showed a single edit to a billing page with eight cards and a table.
 
 | Edit                                            | Changed pixels | Counted |
 | ----------------------------------------------- | -------------- | ------- |
@@ -124,9 +128,11 @@ The address of any other server counts. If the page of head also fails to reach 
 
 ## Requests and routes
 
-The collector groups fetch and XHR responses by method and pathname. The folder of a preview does not count. A status change from below 400 to 400 or above counts as a regression. JSON comparisons cover top-level object keys. They skip nested fields and top-level arrays. The collector waits up to three seconds per JSON body for those keys. It compares keys only when every response in the group on both sides yields a JSON object. An empty object has zero keys. If a body takes longer, the collector skips the key comparison for that group and still compares HTTP status codes.
+The collector groups fetch and XHR responses by method and pathname, ignoring the preview folder and query string. For example, `GET /api/plans?page=1` and `GET /api/plans?page=2` share a group. Within a group, an HTTP error takes precedence over a success. If head returns 500 and then 200, the group still shows 500. A network regression requires a matching group that returned a status below 400 on base and 400 or above on head.
 
-The crawler follows rendered links on the same origin, removes queries and fragments, and skips common static assets. When you list routes, or when base and head have different paths, it stays in the folder that the target names. It never follows a link whose path has a segment such as `logout`, `sign-out`, `delete`, `remove`, `destroy` or `unsubscribe`, so a signed-in crawl does not end its own session or change data. To check such a page, name it in `--routes`. List routes explicitly when a page requires a button click or form submission to reach it.
+JSON comparisons cover top-level object keys. They skip nested fields and top-level arrays. The collector waits up to three seconds per JSON body for those keys. It compares keys only when every response in the group on both sides yields a JSON object. An empty object has zero keys. If a body takes longer, the collector skips the key comparison for that group and still compares HTTP status codes.
+
+The crawler finds links at 1440x900, even for a mobile-only capture. Use explicit routes for links visible only on narrow screens. It follows rendered links on the same origin, removes queries and fragments, and skips common static assets. When you list routes, or when base and head have different paths, it stays in the folder that the target names. It never follows a link whose path has a segment such as `logout`, `sign-out`, `delete`, `remove`, `destroy` or `unsubscribe`. Other URLs can still change state. Review allowed routes and use a disposable test account. To check such a page, name it in `--routes`. For a screen that requires clicking a button or submitting a form, [write a scenario](scenarios.md#choose-the-steps).
 
 ## Speed
 
@@ -134,11 +140,13 @@ Comparing two pages of the [demo app](development.md) at two screen sizes takes 
 
 ## Limits
 
+Check the content of each route. On a Vite app that only serves the home page, both `/` and `/pricing` can return the same HTML with HTTP 200. The comparison can pass at both paths without testing a pricing page.
+
 - The checks run in Chromium only. Firefox and Safari can render the same page in another way.
 - Both versions have to run during the comparison. The tool keeps no approved screenshots from earlier runs.
 - Content that never comes to rest, such as an animated image or a canvas, can differ in every run. Cover it with `--mask`.
 - JSON responses are compared by their top-level keys. Changes in nested fields are not reported.
-- A saved storage state has cookies and `localStorage`, but no `sessionStorage`. Use a header for an app that keeps its token there.
+- A saved storage state has cookies and `localStorage`, but no `sessionStorage`. If your app depends on `sessionStorage`, check whether it accepts [another sign-in method](auth.md) before running the review.
 - On Windows, a comparison of a Next.js project with a branch needs `--base-setup-cmd`.
 
 [Previous: Config file](configuration.md) | [All guides](README.md) | [Next: Private data](privacy.md)

@@ -2,20 +2,28 @@
 
 # Read a report
 
-A comparison writes `report.html` to its output folder, which is `.ui-review-kit` unless you set `--out`. The screenshots are inside the file, so you can open it without a network connection or attach it to a pull request.
+Open the `report.html` path printed in the terminal. If you didn't set `--out`, the default is `.ui-review-kit/report.html`. The file usually includes the images. If you see a warning about linked images, keep the [whole output folder](#choose-an-output) together.
 
-The pictures on this page come from the demo app in this repository, where the changed build restyles the home page and breaks the pricing page. You can [open the same report](https://chaeho95.github.io/ui-review-kit/) in your browser.
+Before you count differences, check that both screenshots show the page and account you expected. A login screen on both sides can pass every comparison.
+
+| Example                                                                        | What to look for                                                                    | What happens after the edit                        |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Order summary](../README.md#try-the-order-summary)                            | The $24.00 total sits outside the mobile viewport.                                  | Restart with `--fixed` and the check passes.       |
+| [Vite and Next.js](../examples/first-run/README.md)                            | The `main` element is 145px too wide.                                               | Restore `width: 100%` and the overflow disappears. |
+| [Mobile pricing](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues) | The banner extends 157px beyond the viewport. A badge and an API request also fail. | Resizing the banner clears only one layout issue.  |
+
+Review [private data](privacy.md) before sharing the files.
 
 ## See what changed
 
-The top row counts checks, failures and each kind of issue. The list on the left has one entry per route and viewport, and the panel on the right shows the selected check.
+Open the [demo home page comparison](https://chaeho95.github.io/ui-review-kit/). The top row counts checks, failures and each kind of issue. The list on the left has one entry per route and viewport, and the panel on the right shows the selected check.
 
 ![The Visual tab tints the changed parts of the demo home page pink on a gray head screenshot and boxes each changed region.](assets/report-visual-overlay.png)
 
-A check with changed pixels opens in `Overlay`. Read it in this order:
+For a check with changed pixels, the `Visual` tab opens in `Overlay` mode.
 
-1. The blue line above the screenshot repeats the sentence from the terminal. The list below it names up to five colors that became another color.
-2. The head screenshot is gray, and the changed pixels carry a pink tint at 60% opacity. Text under the tint stays readable, so you can see what the change is.
+1. Read the summary above the screenshot. Below it, the report lists up to five color changes.
+2. The head screenshot is gray, and the changed pixels carry a pink tint. The initial opacity depends on the scale. Text under the tint stays readable, so you can see what the change is.
 3. A blue box outlines each changed region. The strip on the right edge shows where the regions are on a long page.
 
 Raise the opacity slider for a solid mask, or select `Mask only` to see the mask without the page.
@@ -55,7 +63,7 @@ The shortcut list has a switch that turns single-key shortcuts off. Letter short
 
 ## Find the cause of a failed check
 
-Select `Failed`, then open `Issues`. In the demo, the mobile pricing page extends to 532 pixels on a 375-pixel viewport. The layout panel identifies the wide banner. The same page has a broken badge image and a request to `/api/plans` that changed from HTTP 200 to 500.
+In the [pricing demo](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues), select `Failed`, choose `/pricing` at `mobile`, then open `Issues`. The page extends to 532px on a 375px viewport. The `Layout` tab identifies two separate problems, the wide banner and a broken badge image. Fixing the banner still leaves the missing image and the failed request. [Try the CSS change locally](development.md#change-one-rule-and-check-again).
 
 ![The Issues tab lists the wide banner, broken image, console messages and API status change for the mobile pricing page.](assets/report-regressions.png)
 
@@ -67,17 +75,17 @@ If you do not know why a run failed or why a change is missing, see [Troubleshoo
 
 | Output                                     | What you get                                                                                                                                          |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `report.html`                              | A self-contained viewer. Open this file offline after a comparison.                                                                                   |
-| `report.json`                              | The full comparison, with embedded screenshot data.                                                                                                   |
-| `images/`                                  | PNG files for each route and viewport. Inspect saves one image. Compare saves base, head and diff images.                                             |
+| `report.html`                              | Open this file in a browser. Keep `images/` beside it if the CLI reports linked images.                                                               |
+| `report.json`                              | The saved comparison, with image data or paths to linked PNGs.                                                                                        |
+| `images/`                                  | PNG files for each route and viewport. `inspect` saves one screenshot per check. Compare saves base, head and diff images.                            |
 | `--json`                                   | One JSON object on stdout with check results or an error. Image paths replace embedded screenshot data. `nextSteps` lists what to do with the result. |
 | `--markdown-out .ui-review-kit/summary.md` | A comparison summary and a table of route checks for a pull request.                                                                                  |
 
-When the screenshots of a comparison add up to more than about 400 MB, `report.html` and `report.json` link to the files in `images/` and do not embed them. The terminal and `nextSteps` say so. Share the whole output directory in that case.
+When the combined length of the base, head and diff image data URLs exceeds 400,000,000 characters across all checks, `report.html` and `report.json` link to the files in `images/` and do not embed them. The terminal and `nextSteps` say so. Share the whole output directory in that case.
 
 A run replaces the results of the last run in the same directory, and only after it has captured every page. If you press Ctrl+C before that, the earlier results stay. If you press it while the files are written, the run finishes them first and then ends with exit code 130. On Windows, the run waits up to two seconds for a file that another program has open, such as a virus scanner. If the new files cannot be saved, the earlier ones go back. When another program blocks that as well, the error names the folder that holds them.
 
-A script or an AI agent can read the `--json` object without opening any image. `nextSteps` says what to do first, and each check explains itself in `visual.summary`:
+For scripts and agents, `--json` returns the suggested actions in `nextSteps`. Each check also includes a description of the visual change in `visual.summary`.
 
 ```json
 {
@@ -91,7 +99,7 @@ A script or an AI agent can read the `--json` object without opening any image. 
 }
 ```
 
-The example shows three of the fields. The object also has the summary counts, the report paths and one `checks` entry per route and viewport.
+The example shows three fields from `--json`. Read `checks[0]` in that output and `results[0]` in the saved `report.json`. Both describe the first route and viewport. For the total number of new layout issues, read `summary.newLayoutIssues`. The corresponding change between two saved reports is `delta.layoutIssues` in `history`.
 
 Inspect writes screenshots and an image index. Use `--out` to keep separate runs in different directories. The last run replaces the files of an earlier one. A new run removes the PNGs that its previous run wrote for checks that no longer exist. It leaves every other file in `images/` alone. Review page content and console messages before you share a report.
 
@@ -99,7 +107,19 @@ Inspect writes screenshots and an image index. Use `--out` to keep separate runs
 
 ## Compare report history
 
-Keep comparison reports in separate output directories. Pass two or more full `report.json` files in the order you want to compare.
+For the [order example](../README.md#check-the-fix), run this from the directory that contains both reports. Look at the second entry. Its `delta.layoutIssues` should be `-1`.
+
+```bash
+pnpm dlx ui-review-kit@0.12.3 history .ui-review-kit/first/report.json .ui-review-kit/restored/report.json
+```
+
+Keep comparison reports in separate output directories. For example, if you ran the [banner exercise](development.md#change-one-rule-and-check-again), compare the files it created.
+
+```bash
+node packages/cli/dist/index.js history .ui-review-kit/before/report.json .ui-review-kit/after/report.json
+```
+
+In your own app, pass two or more full `report.json` files in order. Replace these example paths with your saved files.
 
 ```bash
 pnpm exec urk history monday/report.json tuesday/report.json today/report.json

@@ -1,0 +1,7 @@
+{
+  "baseRef": "main",
+  "serveCmd": "pnpm dev --host 127.0.0.1 --port {port} --strictPort",
+  "routes": ["/"],
+  "viewports": ["mobile"],
+  "open": false
+}
