@@ -47,7 +47,7 @@ Run the first command once to install Chromium. The second runs the published CL
 
 ```bash
 pnpm dlx playwright@1.66.1 install chromium
-pnpm dlx ui-review-kit@0.12.3 --no-config \
+pnpm dlx ui-review-kit@0.12.4 --no-config \
   --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 \
   --routes / --viewports mobile --out .ui-review-kit/first --no-open
 ```

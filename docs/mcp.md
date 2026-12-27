@@ -15,19 +15,19 @@ For clients that accept `mcpServers`, merge the `ui-review-kit` entry into your 
   "mcpServers": {
     "ui-review-kit": {
       "command": "pnpm",
-      "args": ["dlx", "ui-review-kit@0.12.3", "mcp"]
+      "args": ["dlx", "ui-review-kit@0.12.4", "mcp"]
     }
   }
 }
 ```
 
-For Claude Code, run `claude mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.12.3 mcp`. For Codex, run `codex mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.12.3 mcp`. Restart the client and [request a screenshot](#see-a-screenshot).
+For Claude Code, run `claude mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.12.4 mcp`. For Codex, run `codex mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.12.4 mcp`. Restart the client and [request a screenshot](#see-a-screenshot).
 
 If you run `urk mcp` in a terminal by itself, it waits for a client on stdin. It reserves stdout for JSON-RPC and sends diagnostics to stderr.
 
 ### Use the version of your project
 
-Run `pnpm exec urk --version` at the project root and look for `v0.12.3`. For a client that reads `mcpServers`, run `pnpm exec urk init --mcp`. It prints the entry without changing your client settings. A local installation at `node_modules/ui-review-kit/dist/index.js` gives you absolute paths. If you see `dlx` instead, check the installation and the directory where you ran the command.
+Run `pnpm exec urk --version` at the project root and look for `v0.12.4`. For a client that reads `mcpServers`, run `pnpm exec urk init --mcp`. It prints the entry without changing your client settings. A local installation at `node_modules/ui-review-kit/dist/index.js` gives you absolute paths. If you see `dlx` instead, check the installation and the directory where you ran the command.
 
 For a command-line client, run only the block for that client from the project root. The examples use a POSIX shell.
 
@@ -155,7 +155,7 @@ Keep the JSON indexes in the images directory with the PNGs. Each index maps the
 
 Every tool except `get_visual_diff` declares an `outputSchema` and returns the same data in `structuredContent` and a text block. The schema names the main fields and allows others, so read it as a minimum. An error result has the text block only.
 
-Read the [agent guide](https://github.com/chaeho95/ui-review-kit/blob/v0.12.3/SKILL.md) for the repair loop and error codes.
+Read the [agent guide](https://github.com/chaeho95/ui-review-kit/blob/v0.12.4/SKILL.md) for the repair loop and error codes.
 
 ## Tool annotations
 

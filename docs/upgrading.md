@@ -2,7 +2,7 @@
 
 # Upgrade notes
 
-## Upgrade to 0.12.3
+## Upgrade to 0.12.4
 
 New to the CLI? [Install it and run your first check](getting-started.md). If you already use it, run `pnpm exec urk --version` in your project before updating. For migrations from [0.11](#results-that-can-differ) or [0.10](#changes-in-0110), read the changes that affect your workflow before comparing old and new results.
 
@@ -10,7 +10,7 @@ Updating the project dependency leaves version numbers in one-time commands, MCP
 
 | Entry point                            | What to update                                                                                                       |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Project dependency                     | Run `pnpm add -D ui-review-kit@0.12.3` and check `pnpm exec urk --version`. Install the requested browser if needed. |
+| Project dependency                     | Run `pnpm add -D ui-review-kit@0.12.4` and check `pnpm exec urk --version`. Install the requested browser if needed. |
 | One-time command or pinned MCP command | Update the version in `dlx` or `npx`. Restart the MCP client after changing its entry.                               |
 | Local MCP installation                 | Verify the registered Node.js and CLI paths. Restart the client.                                                     |
 | Copied agent guide                     | Review and preserve local edits before `pnpm exec urk init --skill --force` replaces files.                          |
@@ -18,9 +18,15 @@ Updating the project dependency leaves version numbers in one-time commands, MCP
 
 After updating, run `pnpm exec urk doctor` in the same shell. If the only warning concerns the [agent guide](agents.md#install-the-agent-guide), you can still run comparisons. Rerun a familiar route in a fresh `--out` folder. Check the route and account in both screenshots, then compare the result with the previous run.
 
-Version 0.12.3 keeps the exit codes, JSON fields, report schema `0.1` and option, MCP tool and action input names from 0.12.0.
+Version 0.12.4 keeps the exit codes, JSON fields, report schema `0.1` and option, MCP tool and action input names from 0.12.0.
 
 The `v0.12` action follows patch releases on that line unless you override the CLI version or path. A workflow pinned to `v0.11` stays on 0.11. Review [results that can differ](#results-that-can-differ) before switching to `chaeho95/ui-review-kit@v0.12`.
+
+### What changed in 0.12.4
+
+The [order summary](../README.md#try-the-order-summary) shows how a mobile check finds a total that falls off screen. [Vite and Next.js examples](../examples/first-run/README.md) let you reproduce the overflow, read the report and check the fix. The examples run from a source checkout.
+
+The expired-session test now waits for capture to start before showing the sign-in page. This change affects the test fixture only.
 
 ### What changed in 0.12.3
 
