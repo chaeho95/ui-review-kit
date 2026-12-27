@@ -4,7 +4,7 @@
 
 A screenshot cannot prove that a button is the shared button or that its color comes from the theme. For that, a reviewer or an agent needs the source. The source helper lists the design tokens and components on the changed lines, and the browser checks show what the page renders.
 
-The helper comes with the [guide for agents](agents.md#install-the-agent-guide). An agent can work from a prompt like this one:
+The [agent guide](agents.md#install-the-agent-guide) includes the source helper. For a pricing page, you might ask the agent to check the plan cards.
 
 > Review the pricing page on mobile and desktop. Trace the plan cards' colors and spacing to theme tokens. Check whether the upgrade button uses the shared button component. For each finding, show the rule, file and line, screenshot and report path. List any states you could not check. After a fix, repeat the comparison and flag any visible differences.
 
@@ -12,13 +12,28 @@ The helper comes with the [guide for agents](agents.md#install-the-agent-guide).
 
 Give the agent access to the matching source checkout and the running app. The [agent guide](https://github.com/chaeho95/ui-review-kit/blob/v0.12.3/SKILL.md#check-design-tokens-and-shared-components) explains how to trace styles and imports, then verify their effect in the browser. The CLI and MCP tools capture runtime evidence. The agent checks project conventions in the source.
 
-In a trusted Git checkout, the agent can run the source helper to collect CSS custom property definitions and references, plus static JSX imports and uses with file and line numbers. It compares the working tree with HEAD by default. Pass the review base for committed changes. For example, after you install the workspace skill, run this command from your project root.
+Run the helper at the root of a trusted Git checkout with at least one commit. It reads your local changes, including staged edits and new files that Git hasn't ignored. It prints a JSON inventory to the terminal.
 
 ```bash
-node .agents/skills/ui-review-kit/scripts/design-evidence.mjs "$(git merge-base origin/main HEAD)"
+node .agents/skills/ui-review-kit/scripts/design-evidence.mjs HEAD
 ```
 
-The helper follows CSS aliases and nested `var()` fallbacks across tracked stylesheets. It lists the tokens that the edited lines define or use. An edited or removed selector or at-rule counts for every declaration in its block, and a new file counts in full. A token that an edit removed from a declaration stays in the report with its remaining locations. For each edited definition, the helper also lists the aliases that depend on it and where those aliases appear. An edited `@import`, `@layer` order or `@namespace` statement counts for every token in that file. The helper works by line: when one line holds several declarations, an edit to any of them counts for all tokens on that line. An edited declaration also counts for each token declaration with the same selector and property in any tracked stylesheet, because the edit can change which value wins. The helper compares selector text and property names only. It does not weigh specificity, shorthand properties or source order, so trace other overrides in the diff yourself. The results include candidates from every theme. Check the active value in the browser before you report a mismatch. Escaped CSS identifiers and generated styles need manual review.
+Check `files` first. If your edits are already committed, comparing with `HEAD` can give you an empty list. For a branch review, use the commit where the branch diverged from the target. Replace `origin/main` with a reference that exists locally.
+
+```bash
+base=$(git merge-base origin/main HEAD) &&
+  node .agents/skills/ui-review-kit/scripts/design-evidence.mjs "$base"
+```
+
+Read `tokens` for CSS custom properties, `components` for static JSX references and `unverified` for files or imports that need a closer look. If a change replaces `var(--ink)` with a literal, search for `--ink` in the results. The helper can still list its remaining uses after an edit removes the reference.
+
+### Why a small edit can list several tokens
+
+- Editing one declaration can affect every token on the same line. Editing a selector or at-rule can affect its entire block. New files count in full.
+- Changes to `@import`, `@layer` order or `@namespace` can affect every token in the file.
+- Another stylesheet can use the same selector and property. The helper includes matching declarations and follows CSS aliases and nested `var()` fallbacks. For an edited definition, it lists aliases that depend on it and their uses.
+
+These are candidates across themes. Check the computed value in the browser and trace the winning declaration before you report a mismatch. The helper compares selector text and property names. Review specificity, shorthand properties, source order, escaped CSS identifiers and generated styles yourself.
 
 When you rename or remove a CSS token, check its remaining uses and aliases. The helper reads the old definition names from the comparison commit and lists locations in the current checkout. It searches `.css`, `.scss` and `.less` files for CSS custom properties. The helper does not follow Sass or Less variables, mixins or the indented `.sass` syntax. It does not list uses in CSS-in-JS or inline styles, so search the project for the old name as well. An empty `definitions` list can also mean that a dependency or a generated stylesheet supplies the value.
 
@@ -32,7 +47,7 @@ The helper prints JSON to stdout and reads the project's installed TypeScript pa
 
 ## Source evidence helper scope and boundaries
 
-The helper is a small static reader that points you to source lines. Its scope is frozen: it gains no new parsers or syntax. Verify everything outside this scope in the browser with the CLI or MCP tools, or search the project yourself.
+The helper is a small static reader that points you to source lines. Its scope is fixed. It skips linked files and files larger than 1 MiB. Verify everything outside this scope in the browser with the CLI or MCP tools, or search the project yourself.
 
 | Supported                                                                                         | Out of scope                                                                                  |
 | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -58,7 +73,21 @@ After a fix, check the source again and repeat the same comparison in a fresh di
 
 ## Check a design policy
 
-Install the CLI and TypeScript 5, 6 or 7 in the target Git project and copy the matching guide. Save this file as `policy.json`.
+This example assumes a React app with a `/settings` page and a shared `Button` component. Neither exists in the demo. Use a trusted Git project with at least one commit, the [CLI and Chromium](getting-started.md#install), TypeScript 5, 6 or 7 and the [matching agent guide](agents.md#install-the-agent-guide).
+
+For example, suppose the edited file imports `Button` from `./ui`. That component must pass its ID to the rendered button.
+
+```tsx
+import { Button } from './ui';
+
+export function Settings() {
+  return <Button id="save">Save</Button>;
+}
+```
+
+Adapt the JSX in the component that renders your settings page. If the page already has a save button, use that button instead of adding another one. If `component` is `unverified`, check that TypeScript is installed in the project, then check the import and ID. A matching color can still pass when the helper cannot read the JSX.
+
+Start your app. Confirm that `/settings` renders a single visible `#save` with a computed text color that should match `--accent`. Substitute your actual URL, JSX ID, import path, export name and CSS variable. Save the following JSON as `policy.json` at the project root. Use the bare ID `save` in the JSON and `#save` when locating it in the browser. The policy opens a fresh browser session, so choose a page that works without saved credentials.
 
 ```json
 {
@@ -79,7 +108,13 @@ Install the CLI and TypeScript 5, 6 or 7 in the target Git project and copy the 
 node .agents/skills/ui-review-kit/scripts/design-evidence.mjs HEAD --policy policy.json
 ```
 
-Each rule joins a literal JSX ID to one visible DOM element. Use a unique ID across the checkout. An ID can use a quoted string, a template literal without substitutions, parentheses or TypeScript assertions such as `as const`, `satisfies` and a trailing `!`. A type annotation cannot turn a dynamic value into a fixed ID. The helper checks the module and exported name, then compares the computed `color` or `background-color` with the custom property on that element. The color check uses the target element's color scheme for `light-dark()`. For `currentColor`, the helper compares text against the inherited color and backgrounds against the element's text color. A matching color alone cannot prove that the CSS used `var()`. Confirm the declaration in source. The helper recognizes named imports, direct namespace exports such as `UI.Button` and top-level `const` aliases such as `const Save = Button` or `const Save = UI.Button`. It follows direct assignments in declaration order. Token names can include non-ASCII letters such as `--강조색`. A nested component such as `Button.Icon`, a dynamic ID, a duplicate match or an unresolved binding requires manual review.
+For a match, look for `"component": "pass"`, `"color": "pass"` and `"status": "pass"` in `checks[0]`. Read `locations` to confirm which source file the helper matched. A rule can fail on the import and still pass on color.
+
+Each rule joins a literal JSX ID to one visible DOM element. Use a unique ID across the checkout. An ID can use a quoted string, a template literal without substitutions, parentheses or TypeScript assertions such as `as const`, `satisfies` and a trailing `!`. A type annotation cannot turn a dynamic value into a fixed ID.
+
+The helper checks the module and exported name, then compares the computed `color` or `background-color` with the custom property on that element. The color check uses the target element's color scheme for `light-dark()`. For `currentColor`, the helper compares text against the inherited color and backgrounds against the element's text color. A matching color alone cannot prove that the CSS used `var()`. Confirm the declaration in source.
+
+The helper recognizes named imports, direct namespace exports such as `UI.Button` and top-level `const` aliases such as `const Save = Button` or `const Save = UI.Button`. It follows direct assignments in declaration order. Token names can include non-ASCII letters such as `--강조색`. A nested component such as `Button.Icon`, a dynamic ID, a duplicate match or an unresolved binding requires manual review.
 
 The helper waits up to three seconds for all targets together. A missing, transparent or duplicate target stays `unverified`. A redirect to another origin, path or hash route (`#/` or `#!/`) stops the check. Verify the role in the live app if the sign-in screen uses the same address.
 
@@ -87,6 +122,6 @@ In source reports, `components[].reexports` lists each explicit named re-export 
 
 Policy rules compare the import path as written. If a barrel file re-exports a shared component, use the public import path in the policy and inspect the re-export. A local wrapper requires manual confirmation.
 
-Read `checks[].locations` for source lines and `component` and `color` for separate verdicts. The command exits with 0 for agreement, 1 for a mismatch, or 2 for an incomplete check or execution error. An incomplete check takes precedence.
+The policy command exits with 0 when all rules match, 1 for a mismatch, or 2 for an incomplete check or execution error. If one rule fails and another stays `unverified`, the command exits with 2. Check both results.
 
 [Previous: MCP server](mcp.md) | [All guides](README.md) | [Next: Commands and options](cli.md)

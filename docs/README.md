@@ -1,6 +1,13 @@
 # Guides
 
-Start with [Get started](getting-started.md). It takes you from the installation to a comparison of your changes with `main`. The other guides stand alone, and the links at the end of each page lead through them in this order.
+Open the [mobile pricing report](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues) to see a failed check without installing anything.
+
+| What do you want to try?            | Start here                                                                                                                                      |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reproduce a bug and fix it          | [Order summary](../README.md#try-the-order-summary) or [Vite and Next.js examples](../examples/first-run/README.md)                             |
+| Check a page that's already running | [One URL](getting-started.md#check-one-page) for PNGs or [two versions](getting-started.md#compare-two-running-versions) for an HTML comparison |
+| Review uncommitted work             | [Run both versions from a Git checkout](getting-started.md#compare-your-changes-with-main)                                                      |
+| Understand a result                 | [Read the first report](getting-started.md#read-the-result) or [look up a symptom](troubleshooting.md#first-run-questions)                      |
 
 ## Start
 
@@ -12,7 +19,7 @@ Start with [Get started](getting-started.md). It takes you from the installation
 
 | Guide                                       | What you find there                                                                                |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [Compare two versions](compare.md)          | Compare with a Git branch or between two servers, and choose pages, sizes and what fails a run     |
+| [Compare two versions](compare.md)          | Choose a Git reference or two URLs, select pages and viewports, and set a failure policy           |
 | [Read a report](reports.md)                 | Find what changed and why a check failed, use the output files and compare saved reports over time |
 | [Review accessibility and design](audit.md) | Check one page with axe-core and look at its headings, line spacing and lists                      |
 | [Check pages behind a sign-in](auth.md)     | Save a sign-in state or send a header, and confirm that the right screen opened                    |
@@ -39,7 +46,7 @@ Start with [Get started](getting-started.md). It takes you from the installation
 
 ## Project
 
-| Guide                         | What you find there                                  |
-| ----------------------------- | ---------------------------------------------------- |
-| [Upgrade notes](upgrading.md) | What changed in each version and what to do about it |
-| [Development](development.md) | Run the demo and the tests, and send a change        |
+| Guide                         | What you find there                                   |
+| ----------------------------- | ----------------------------------------------------- |
+| [Upgrade notes](upgrading.md) | What changed in each version and what to do about it  |
+| [Development](development.md) | Build the demo, run the tests and contribute a change |

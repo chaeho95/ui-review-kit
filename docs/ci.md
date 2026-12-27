@@ -4,26 +4,34 @@
 
 ## Compare a pull request with its base branch
 
-Describe the comparison in `ui-review-kit.config.json` at the root of the project. The action and your own machine then use the same settings:
+Use this workflow for a trusted Vite project that serves `/` with `pnpm dev`. Check that both revisions have a `dev` script and a `pnpm-lock.yaml` file. Pin pnpm in the `packageManager` field of `package.json`.
+
+The example runs on pull requests targeting `main`. It compares the fetched `origin/main` with the checkout that GitHub Actions builds for the pull request. To target another branch, change both `branches` and `baseRef`. Use a specific base commit if you need an exact revision.
+
+Use test data. The workflow installs dependencies and runs code from the checkout. It leaves PR comments and artifact uploads off. The job summary and logs can still contain URLs and warnings. Leave this check optional while you evaluate it.
+
+Save this file as `ui-review-kit.config.json` at the project root. Use a path available on both builds.
 
 ```json
 {
   "baseRef": "origin/main",
   "serveCmd": "pnpm dev --host 127.0.0.1 --port {port} --strictPort",
   "baseSetupCmd": "pnpm install --frozen-lockfile",
-  "routes": ["/", "/pricing"]
+  "routes": ["/"],
+  "viewports": ["mobile"]
 }
 ```
 
-Save this workflow as `.github/workflows/ui-review.yml`:
+Save this workflow in `.github/workflows/ui-review.yml`.
 
 ```yaml
 name: UI review
-on: pull_request
+on:
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   ui-review:
@@ -32,6 +40,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -39,17 +48,33 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - uses: chaeho95/ui-review-kit@v0.12
+        id: review
         with:
           config: ui-review-kit.config.json
+          fail-on: none
+          comment: 'false'
+          upload-artifact: 'false'
 ```
 
-`fetch-depth: 0` downloads the whole history, because the comparison checks out the commit of `origin/main` next to the pull request. `pnpm/action-setup` reads the pnpm version from the `packageManager` field of `package.json`. `baseSetupCmd` installs the packages of the base commit, so a pull request that updates a dependency is compared with the old version. You can leave it out if the packages rarely change. The [Git comparison](compare.md#compare-your-working-tree-with-git) then uses the packages of the pull request on both sides.
+### Check the first run
 
-The action writes a job summary, uploads the report and keeps one comment on the pull request up to date. A later step can read `status`, `exit-code`, `report-html`, `report-json` and `summary-markdown` from its outputs.
+Open the workflow run and read the job summary. For the config above, look for one check on `/` at mobile width. Expect no PR comment or downloadable artifact. The action writes `.ui-review-kit/report.html` on the runner. To see the screenshots, [repeat the comparison locally](compare.md#compare-your-working-tree-with-git) or enable an artifact after you review the [data it contains](privacy.md).
+
+The report can say `fail` while the job passes. The example sets `fail-on: none` in CI so you can review findings first. Execution errors still fail the job. To block merges on new regressions, set `fail-on: regressions` and make the check required. This override leaves your local config unchanged.
+
+If setup fails, check these settings first.
+
+- `fetch-depth: 0` fetches the history the CLI needs to resolve `origin/main` in the temporary worktree.
+- `pnpm/action-setup` reads the pnpm version from `package.json`. Update the lockfile if a frozen install fails because it no longer matches the manifest.
+- `baseSetupCmd` installs the base revision's dependencies. Without it, the base can use packages from the current checkout. Keep it when a PR changes dependencies.
+
+### Publish the results
+
+To post a summary on the PR, set `comment: 'true'`. Grant `pull-requests: write` only to a trusted workflow. Enable `upload-artifact: 'true'` separately after checking [the report contents](privacy.md). A later step can read `steps.review.outputs.status` because the action has `id: review`. The other outputs are `exit-code`, `report-html`, `report-json` and `summary-markdown`.
 
 ## Compare two running servers
 
-Add this step to a job after both servers respond on the runner. Two deployed previews work the same way and need no checkout. The example leaves the comment on the pull request out.
+Use this step when the runner can open both `/` and `/pricing` at the addresses below. For two deployed previews, replace the URLs. With explicit URLs and no local config, you can skip checkout. Use a runner with Node.js and npx available. The example enforces the default regression policy.
 
 ```yaml
 - uses: chaeho95/ui-review-kit@v0.12
@@ -59,15 +84,16 @@ Add this step to a job after both servers respond on the runner. Two deployed pr
     routes: /,/pricing
     fail-on: regressions
     comment: 'false'
+    upload-artifact: 'false'
 ```
 
 ## Set the inputs of the action
 
-An input that you set wins over a [config file](configuration.md). Without `fail-on`, the `failOn` of that file applies, or `regressions` if there is none. The action installs the Chromium build that its CLI version needs, even if your project uses another version of Playwright. If the CLI cannot be installed or started, `status` is `error` and `exit-code` is `2`.
+An input that you set wins over a [config file](configuration.md). If you omit `fail-on`, the action uses `failOn` from the config or defaults to `regressions`. The action installs the Chromium build that its CLI version needs, even if your project uses another version of Playwright. If the CLI cannot be installed or started, `status` is `error` and `exit-code` is `2`.
 
-Set `color-scheme: dark` to capture the dark theme of pages that follow `prefers-color-scheme`. Leave the input empty for the light default. Any other value stops the run with exit code 2.
+Set `color-scheme: dark` to capture the dark theme of pages that follow `prefers-color-scheme`. Set `light` explicitly to request it. An empty input follows `colorScheme` in the config, then defaults to light. Unsupported values end the run with code 2. The action passes `--no-open`, its own `--out` and `--markdown-out`, even when the config sets those keys.
 
-The artifact has the reports, the Markdown summary and the PNG files. Set `upload-artifact: 'false'` to skip the upload and `comment: 'false'` to leave the comment out. The comment needs the permission `pull-requests: write`. A pull request from a fork may have a read-only token. The action then prints a warning and keeps the exit code of the CLI.
+The default artifact, `ui-review-kit-report`, includes the reports, Markdown summary and PNGs. If a fork's read-only token prevents a comment, the action warns you and preserves the CLI exit code.
 
 The [action definition](https://github.com/chaeho95/ui-review-kit/blob/main/action.yml) lists all inputs and outputs on `main`. The action revision and the CLI package version are separate. Set `version` to choose a published CLI or `cli-path` to test a local build.
 

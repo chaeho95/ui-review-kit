@@ -2,11 +2,33 @@
 
 # Compare screens by role
 
-A guest, a member and an administrator can see three different screens at one address. `scenario` opens the page as each of them, repeats your steps on both versions and compares the result. Use a trusted test environment, because the steps click and type in your app.
+Use `scenario` when a page changes with the account or after an interaction. The CLI runs the steps on the base build, then repeats them on head. A click or form submission can change shared data. Use test accounts and reversible actions.
+
+## Try the included roles
+
+[Open the example results](https://chaeho95.github.io/ui-review-kit/roles/) or [build the reports in one terminal](development.md#run-the-repository-demo). The demo uses test cookies on `127.0.0.1`. It never needs your own session.
+
+The one-terminal demo stops the servers when it finishes. To run the plan yourself, build the repository and keep [both demo servers](development.md#run-two-servers-manually) running on ports 4173 and 4174. Run this command from the repository root.
+
+```bash
+node packages/cli/dist/index.js scenario examples/demo-app/roles/roles.json --out .ui-review-kit/roles
+```
+
+Open `.ui-review-kit/roles/index.html`. Expect exit code 1 for this plan. It includes two deliberate failures.
+
+| Role     | Role exit code | Evidence                                                                       |
+| -------- | -------------- | ------------------------------------------------------------------------------ |
+| `guest`  | 0              | The sign-in form is visible on both builds.                                    |
+| `viewer` | 1              | The access notice looks the same. Head returns 200 where the plan expects 403. |
+| `admin`  | 1              | After Settings opens, the dialog extends past the mobile viewport.             |
+
+A scenario uses the visual policy. A counted pixel change alone can fail a role. The ordinary comparison defaults to `regressions`.
 
 ## Write a plan
 
-Save this example as `scenario.json`.
+[Install the CLI and Chromium](getting-started.md#install) in your own project and start both builds. Save this template as `scenario.json` at the root. Replace the URLs, route and selectors with your own. The demo uses different roles and selectors.
+
+For a first run, keep only the `guest` entry in `roles`. Once both screenshots show the sign-in form, [save a test session](auth.md#save-a-sign-in-state) and add the `member` entry. Check that the state works on both builds.
 
 ```json
 {
@@ -18,7 +40,7 @@ Save this example as `scenario.json`.
     { "name": "guest", "steps": [{ "action": "visible", "selector": "#sign-in" }] },
     {
       "name": "member",
-      "storageState": "../private/member.json",
+      "storageState": ".auth/member.json",
       "steps": [
         { "action": "visible", "selector": "#workspace" },
         { "action": "click", "selector": "#open-settings" },
@@ -33,28 +55,32 @@ Save this example as `scenario.json`.
 pnpm exec urk scenario scenario.json --out .ui-review-kit/roles
 ```
 
-Use unique lowercase role names. The state path is relative to the scenario file and must cover both builds. Omit it for a fresh context. Each of up to 20 roles can run up to 20 ordered steps. Use a unique CSS selector for each step. A step that acts on the page can change application data. Use test accounts and reversible actions.
+Open `.ui-review-kit/roles/index.html` and follow each role's link. Change `--out` before the next run if you want to keep this one.
 
-An app that signs in with a header needs [another field](#sign-in-with-a-header). [Check pages behind a sign-in](auth.md#save-a-sign-in-state) shows how to save a state file.
+Give each role a unique name starting with a lowercase letter. Use up to 48 lowercase letters, digits, hyphens or underscores. The CLI resolves `storageState` relative to the plan file. Omit it to start without a saved session. A plan allows up to 20 roles and 20 ordered steps per role.
+
+If the app needs an authorization header, [use an environment variable](#sign-in-with-a-header).
 
 ## Choose the steps
 
-| Step      | Fields              | What it does                                                                                          |
-| --------- | ------------------- | ----------------------------------------------------------------------------------------------------- |
-| `visible` | `selector`          | Waits until the element is visible.                                                                   |
-| `hidden`  | `selector`          | Waits until the element is hidden or absent.                                                          |
-| `click`   | `selector`          | Clicks the element.                                                                                   |
-| `hover`   | `selector`          | Moves the pointer over the element, for a tooltip or a menu.                                          |
-| `fill`    | `selector`, `value` | Types the value into a field. No text output repeats it, but a screenshot shows what the field shows. |
-| `press`   | `key`, `selector`   | Presses a key such as `Escape`, `Enter` or `Shift+Tab`. The selector is optional.                     |
+Give each step a CSS selector that matches one element. The steps on one page share a timeout. If a later step times out, check how long the earlier steps took.
 
-To check a dialog, open it with `click`, confirm it with `visible`, then capture it open. To check that it closes, add `press` with `Escape` and a `hidden` step for the dialog. Use `hidden` for a control that a role must not see, such as an administrator button on a member screen. A step that waits for an element covered by an overlay stops with `TIMEOUT`. Close the overlay with an earlier step.
+| Step      | Fields              | What it does                                                                                         |
+| --------- | ------------------- | ---------------------------------------------------------------------------------------------------- |
+| `visible` | `selector`          | Waits until the element is visible.                                                                  |
+| `hidden`  | `selector`          | Waits until the element is hidden or absent.                                                         |
+| `click`   | `selector`          | Clicks the element.                                                                                  |
+| `hover`   | `selector`          | Moves the pointer over the element, for a tooltip or a menu.                                         |
+| `fill`    | `selector`, `value` | Sets a field value in one operation. It does not simulate individual keystrokes.                     |
+| `press`   | `key`, `selector`   | Presses a key such as `Escape` or `Enter`. Without a selector, the focused element receives the key. |
+
+To check a dialog, open it with `click`, confirm it with `visible`, then capture it open. To check that it closes, add `press` with `Escape` and a `hidden` step for the dialog. Use `hidden` for a control that a role must not see, such as an administrator button on a member screen. A `visible` step can pass even when an overlay covers the element. A `click` or `hover` can time out if the overlay intercepts pointer events. Close it in an earlier step.
 
 Keep real passwords out of a plan. A `fill` value is stored in the scenario file as plain text.
 
 ## Cover several pages and screen sizes
 
-Use `route` and `viewport` (`desktop` or `mobile`) for one screen. To cover more, replace them with lists:
+The defaults are `/` and `desktop`. Use `route` and `viewport` (`desktop` or `mobile`) for one screen. For a single custom size, use `"viewports": ["tablet:768x1024"]`. For several screens, replace `route` with `routes` and `viewport` with `viewports`. Keep `base`, `head` and `roles`. If you leave both forms of a key in the plan, the command exits with code 2.
 
 ```json
 {
@@ -67,7 +93,7 @@ A plan accepts up to 20 unique routes and up to 10 viewports with unique names. 
 
 ## Sign in with a header
 
-For an app that signs in with a header, map the header to an environment variable:
+Replace only the member entry inside `roles` with this object. Check every destination before passing a token. The browser also sends the header on requests to other origins.
 
 ```json
 {
@@ -77,32 +103,44 @@ For an app that signs in with a header, map the header to an environment variabl
 }
 ```
 
+Set `TEST_TOKEN` to a short-lived test token in the current shell. The shell checks for an empty token before adding the `Bearer` prefix.
+
 ```bash
-MEMBER_AUTH="Bearer $TEST_TOKEN" pnpm exec urk scenario scenario.json --out .ui-review-kit/roles
+MEMBER_AUTH="Bearer ${TEST_TOKEN:?Set TEST_TOKEN first}" pnpm exec urk scenario scenario.json --out .ui-review-kit/roles
 ```
 
-The plan contains the name of the variable, never the value. A plain `headers` field is not accepted. If the variable is unset or empty, or its value is not a valid header, the role exits with code 2 before the browser starts, and the error gives the name of the variable. The value stays out of the reports, the output and the error text. The browser sends the header with every request of that role, including requests to other origins, so use a short-lived test token. A plan can name any variable that the process can read. Review a plan from someone else before you run it, and check `base`, `head` and `headerEnv`. For `run_scenario`, set the variable in the environment of the MCP server.
+The plan contains the name of the variable, never the value. A plain `headers` field is not accepted. If the variable is unset or empty, or its value is not a valid header, the role exits with code 2 before the browser starts, and the error gives the name of the variable. A page can still display or log the value. The browser sends the header with every request of that role, including requests to other origins, so use a short-lived test token. A plan can name any variable that the process can read. Review a plan from someone else before you run it, and check `base`, `head` and `headerEnv`. For `run_scenario`, set the variable in the environment of the MCP server.
 
 ## Read the results
 
-The command prints JSON and saves each completed comparison under its role name. Open `.ui-review-kit/roles/member/report.html` to inspect the member result. The page at `indexHtmlPath`, `index.html` in the output directory, lists the result, the failed checks, the warning count and the status mismatches of every role and links each report. It works offline. Share the whole directory, because the links are relative. If the directory already has an `index.html` from another tool, the command keeps that file and returns `indexWarning`. Check each role's `exitCode` before you use its report. A run error (2) takes precedence over a visual or regression failure (1). All roles must pass for exit code 0. Add `--color-scheme dark` after the output directory to compare every role on the dark theme. The command reads `colorScheme` from the default project config and ignores every other key.
+Open `indexHtmlPath` from the JSON output. It points to `index.html` in the output folder. The index lists each role, failed checks, warning counts and HTTP status mismatches. If another tool owns an existing `index.html`, the CLI keeps it and returns `indexWarning`. Try a new output folder.
 
-![The scenario results page lists a guest that passed, a viewer that failed because the head build answered with HTTP 200 where 403 was expected, and an admin that failed because 25,433 pixels differ and the page has one layout issue.](assets/scenario-index.png)
+| Code | What to inspect                                                                                                                        |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | Every role passed. Read any capture warnings before accepting the screenshots.                                                         |
+| `1`  | Open the affected report. Check for a counted visual change, a regression or an entry in `results[].statusMismatches`.                 |
+| `2`  | Read `error` for plan errors or `results[].error` and `results[].failure` for role errors. Another role may still have a valid report. |
 
-These are the [results of the demo app](https://chaeho95.github.io/ui-review-kit/roles/), where each link opens the report of a role. The guest passed. The viewer saw the same access notice on both builds, but head sent it with HTTP 200 where the plan expects 403. The settings dialog of the admin is wider than the phone on head. The [plan and its two state files](https://github.com/chaeho95/ui-review-kit/tree/main/examples/demo-app/roles) are in the repository. A role that could not finish its steps appears as "Not verified" with the step that stopped, and it has no report to open.
+Check each role's `exitCode`. A run error takes precedence over a policy failure. The `member` report in the template is `.ui-review-kit/roles/member/report.html`. To share the offline index, [review the contents](privacy.md) and keep the directory together so the relative links work.
 
-A plan that cannot run stops with exit code 2 before a browser starts. The `error` says whether the file is missing, is not valid JSON, with the line when the parser reports one, or breaks a rule. A broken rule names the field, for example `roles[1].expectedStatus: must be from 200 to 299 or 400 to 599`. The text lists up to three fields and repeats no value from the plan.
+Add `--color-scheme dark` after the output directory to compare every role in dark mode. The command reads `colorScheme` from the default project config and ignores every other key.
+
+![The scenario results page lists a guest that passed, a viewer that failed because the head build answered with HTTP 200 where 403 was expected, and an admin that failed because the settings dialog overflows the viewport.](assets/scenario-index.png)
+
+The [demo plan and two state files](https://github.com/chaeho95/ui-review-kit/tree/main/examples/demo-app/roles) produce the results above. A role that cannot finish its steps appears as "Not verified" with no new report to open.
+
+An invalid plan stops before Chromium starts. Read the file or syntax error first. For a validation error, follow the field path. For example, `roles[1].expectedStatus` points to the second role. The CLI lists up to three problems without repeating values from the plan.
 
 An agent with an MCP connection can call [`run_scenario`](mcp.md#choose-a-tool) with the path of the plan.
 
 ## Expect a refusal
 
-Add `expectedStatus` to a role that must get a certain HTTP status on the page, such as 403 for a member on an administrator route:
+Set `expectedStatus` when a role should receive a specific HTTP response. In this example, a member who opens an administrator page should receive 403.
 
 ```json
 {
   "name": "member",
-  "storageState": "../private/member.json",
+  "storageState": ".auth/member.json",
   "expectedStatus": 403,
   "steps": [{ "action": "visible", "selector": "#access-notice" }]
 }
@@ -112,7 +150,7 @@ The command compares this value with the main document on both builds, after red
 
 ## Verify the final screen
 
-End each role with a `visible` step for an element unique to the expected screen. A `hidden` step may follow it. The plan must have a `visible` step after its last `click`, `hover`, `fill` or `press`. Check the starting screen before a click and the result after it. For example, a guest might see a sign-in form, a restricted member an access notice and an administrator a workspace. Use your app's own selectors.
+End each role with a `visible` step for an element unique to the expected screen. A `hidden` step may follow it. Include a `visible` step after the last `click`, `hover`, `fill` or `press`. Without this confirmation, the run can finish with a capture warning. Verify the screenshots before trusting that role. Check the starting screen before a click and the result after it. For example, a guest might see a sign-in form, a restricted member an access notice and an administrator a workspace. Use your app's own selectors.
 
 | Result                                   | What to check                                                                                                 |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -120,7 +158,7 @@ End each role with a `visible` step for an element unique to the expected screen
 | Exit 0 or 1 with a final `visible` step  | Check that the element identifies the expected role. A shared navigation bar can appear on several screens.   |
 | Exit 2                                   | Mark this attempt as unverified. Skip any report left by a previous run.                                      |
 
-The CLI checks the last `visible` step again just after capture if it ends the plan. If the element disappears, becomes hidden or matches several elements, the report warns you. Check both screenshots before you accept the result. A page can change between the screenshot and the check, and the CLI cannot infer the role from a selector.
+After capture, the CLI rechecks the `visible` and `hidden` steps that follow the last action. It checks them in order and stops at the first state it cannot confirm, adding a warning. For example, a dialog can disappear or a hidden button can reappear. Check both screenshots before you accept the result. A page can change between the screenshot and the check, and the CLI cannot infer the role from a selector.
 
 If Chromium is missing, the affected roles include the install command in `results[].error`. Run it once in the CLI environment before you retry the plan.
 

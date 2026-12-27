@@ -2,7 +2,7 @@
 
 # Compare two versions
 
-`base` is the old version of your app and `head` is the new one. A comparison opens the same pages on both and reports what is new in head. Both versions have to run, because the tool keeps no approved screenshots from earlier runs.
+The CLI opens the same pages in the old version (`base`) and the new one (`head`). Both versions run during the comparison, so you don't need to save reference screenshots in advance.
 
 | What you have                             | What to use                                                            |
 | ----------------------------------------- | ---------------------------------------------------------------------- |
@@ -13,21 +13,29 @@
 
 ## Compare your working tree with Git
 
+Start in a Vite project with [the CLI installed](getting-started.md#install). Stop your dev server and check that `git rev-parse --verify main` resolves the commit you want. For a disposable project, [copy one of the sample apps](../examples/first-run/README.md).
+
 ```bash
-pnpm exec urk --base-ref main \
+pnpm exec urk --no-config --base-ref main \
   --serve-cmd "pnpm dev --host 127.0.0.1 --port {port} --strictPort" \
-  --routes /,/pricing
+  --routes / --viewports mobile
 ```
 
-The flags after `pnpm dev` fit Vite. [Get started](getting-started.md#compare-your-changes-with-main) has the command for Next.js. Git must be able to resolve `main` locally. A branch, a tag and a commit all work.
+Open `.ui-review-kit/report.html` and check the page title on both sides. Add `/pricing` to `--routes` only after you confirm that both versions show a pricing page at that path. [Get started](getting-started.md#compare-your-changes-with-main) has the command for Next.js. Git must be able to resolve `main` locally. A branch, a tag and a commit all work.
 
-The CLI checks out the reference commit in a temporary worktree. It runs the same command there and in your current directory, so the head server sees uncommitted changes. Each server gets its own `PORT` and `{port}` value. The CLI stops the servers and removes the worktree after comparison.
+Check `git status --short` before and after a first run. Your package manager or dev script can create files in the working directory. For example, a package manager can add a missing lockfile, and Next.js can generate `AGENTS.md`. Review new files before you commit.
+
+The CLI checks out the reference commit in a temporary worktree. It runs the same command there and in your current directory, so the head server sees uncommitted changes. Each server gets its own `PORT` and `{port}` value. After the comparison, the CLI stops the servers and removes the worktree.
 
 ### Packages of the base version
 
-By default the base worktree uses the packages that are installed in your project. It gets `node_modules` folders of its own with a link to each package, so the base server keeps its cache to itself and your project does not change. A package of your workspace leads to its version at the base ref. If Next.js is installed, the worktree gets a copy, because Turbopack does not follow links out of the checkout. The copy takes a few seconds. On Windows it is not made, so pass `--base-setup-cmd` for Next.js there.
+By default, the base worktree links to your installed packages from its own `node_modules` directories. This gives each server a separate cache. Links to workspace packages point to the version at the base ref. On macOS and Linux, the CLI copies Next.js into the worktree because Turbopack can't follow links outside the checkout. On Windows, use `--base-setup-cmd` to install Next.js in the base worktree.
 
-Pass `--base-setup-cmd "pnpm install --frozen-lockfile"` when the base ref needs other dependency versions. If packages of your workspace need a build, add it to the command, for example `&& pnpm --filter @acme/ui build`. Otherwise base uses the current build and the other files that Git ignores in these packages, and every check lists a warning when such a package changed. The package in which you run the comparison always makes its own build, for example with `--serve-cmd "pnpm build && pnpm preview --port {port}"`. The setup command runs in the base package before either server starts. Only run setup and server commands you trust.
+When the two versions have different dependencies, use `--base-setup-cmd "pnpm install --frozen-lockfile"` with a pnpm lockfile in the base checkout. The setup command runs in the base package before either server starts. Use commands you trust.
+
+If a workspace dependency needs a build, include it in the same command, for example `--base-setup-cmd "pnpm install --frozen-lockfile && pnpm --filter @acme/ui build"`. Replace `@acme/ui` with the package your app imports. Without setup, the base can reuse build output and other ignored files from your current dependencies. Look for a warning on each check if one of those packages changed.
+
+For the app itself, use `--serve-cmd` to build and serve each version. For example, with Vite you can use `--serve-cmd "pnpm build && pnpm preview --port {port} --strictPort"`.
 
 ### Start of the servers
 
@@ -39,16 +47,24 @@ If a server does not start, see [Troubleshooting](troubleshooting.md#a-server-do
 
 ## Compare two running servers
 
-Both can be local servers or deployed previews.
+Open each page in your browser first. Both local servers or deployed previews must already be running. Try a single route with the [locally installed CLI](getting-started.md#install).
 
 ```bash
-pnpm exec urk \
+pnpm exec urk --no-config --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 --routes / --viewports mobile --out .ui-review-kit/first
+```
+
+The [order example](../README.md#try-the-order-summary) and the [pricing demo](development.md#run-two-servers-manually) use the same ports. Stop one before starting the other. In the order example `/` fails until you start the page with `--fixed`. In the pricing demo `/` has a color change and exits with `0` under the default policy.
+
+For the repository demo, keep [both demo servers](development.md#run-two-servers-manually) running. Run this from the repository root after building the CLI. It checks the home page and the pricing page at both default sizes.
+
+```bash
+node packages/cli/dist/index.js \
   --base http://127.0.0.1:4173 \
   --head http://127.0.0.1:4174 \
   --routes /,/pricing
 ```
 
-A check is one page at one screen size. The CLI prints the totals, then one line of counts and a sentence for each check. This excerpt comes from the demo app, where the changed build restyles the home page and breaks the pricing page:
+A check is one page at one screen size. The CLI prints the totals, then one line of counts and a sentence for each check. This is an excerpt from one demo capture. The counts cover four checks. Only two are shown below. Pixel counts depend on the capture environment.
 
 ```text
 ui-review-kit summary: FAIL
@@ -66,9 +82,9 @@ Route checks:
 
 ## Use a URL with a path
 
-Without `--routes`, a command checks the page that the URL names. `inspect http://127.0.0.1:3000/pricing` checks `/pricing`, and so does a comparison when both URLs name that page. The `routes` of a config file are then not checked, and a note on stderr says so.
+If you pass one URL to `inspect` or the same path on both builds to a comparison, omit `--routes` to check that page. `inspect http://127.0.0.1:3000/pricing` checks `/pricing`, and so does a comparison when both URLs name that page. If this overrides routes in your config file, the CLI prints a note on stderr.
 
-With `--routes`, the path of the URL comes before each route. This command compares `/pr-1/pricing` with `/pr-2/pricing` on one host:
+With `--routes`, the CLI appends each route to the URL path. This command compares `/pr-1/pricing` with `/pr-2/pricing` on the same host.
 
 ```bash
 pnpm exec urk \
@@ -77,13 +93,15 @@ pnpm exec urk \
   --routes /,/pricing --no-open
 ```
 
-Two different paths are the folders of two previews, so the `routes` of a config file are opened below them as well. A URL can also name the file of a start page: the routes of `/pr-1/index.html` are in `/pr-1/`.
+If the two URL paths differ, the CLI treats them as preview folders and resolves configured routes under each one. For a start page such as `/pr-1/index.html`, the folder is `/pr-1/`.
 
 A route that already starts with the path is opened as it is. If your routes start at the root of the host, leave the path out of the URL.
 
 ## Choose the pages
 
 `--routes /,/pricing` names the pages. Without it, a comparison of two URLs checks the page that they name, and a comparison with Git checks `/`.
+
+Link discovery uses a 1440x900 desktop viewport even when the requested captures use `--viewports mobile`. List mobile-only links in `--routes`. Use a [scenario](scenarios.md) to open controls that require clicks.
 
 `--crawl` also follows the links on these pages, up to 10 pages in total or the number in `--max-routes`. It stays on the same site and leaves out links such as `/logout`. [Requests and routes](checks.md#requests-and-routes) describes the rules.
 
@@ -99,7 +117,7 @@ Pages render their light theme. `--color-scheme dark` asks for the dark one. To 
 
 A clock, an advertisement or an animated image differs in every run. `--mask ".clock,.ad"` covers these elements with a gray box in both screenshots, and the comparison ignores them. Layout checks still see them.
 
-To find such content, compare one version with itself. Every difference in that run comes from the page itself.
+To find such content, compare one version with itself. If you see a difference, check the data, fonts, timing and session state before blaming a code change. Keep this control run in a separate `--out` folder.
 
 ## Choose what fails a run
 
@@ -109,6 +127,6 @@ To find such content, compare one version with itself. Every difference in that 
 | `--fail-on visual`                   | The same, and changed pixels                          |
 | `--fail-on none`                     | Nothing. Every finished run exits with 0              |
 
-Changed pixels alone pass by default, because only you can tell an intended change from a mistake. Use `visual` for a refactoring that must not change the look of a page. [Count a visual change](checks.md#count-a-visual-change) gives the size from which a change counts.
+If only the colors change, you can see `WARN` with exit code `0`. Add `--fail-on visual` and the same `WARN` exits with `1` when the change meets the visual threshold. Use `visual` for a refactoring that must not change the look of a page. [Count a visual change](checks.md#count-a-visual-change) explains the thresholds.
 
 [Previous: Get started](getting-started.md) | [All guides](README.md) | [Next: Read a report](reports.md)

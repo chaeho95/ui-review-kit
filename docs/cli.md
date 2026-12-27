@@ -2,7 +2,9 @@
 
 # Commands and options
 
-`urk` is the short name of `ui-review-kit`. Put `pnpm exec` or `npx` in front of each command, or see [the other ways to start it](getting-started.md#install).
+After a [local install](getting-started.md#install), run `pnpm exec urk` in your project. In an npm project, use `npx urk` after installing `ui-review-kit`. For a one-time run, use the full package name, for example `pnpm dlx ui-review-kit@0.12.3 --help`.
+
+The table uses `urk` for brevity. Replace `URL`, `REF` and the other uppercase arguments with your values. Quote server commands that contain spaces.
 
 | Command                                | Use                                                    | Guide                                              |
 | -------------------------------------- | ------------------------------------------------------ | -------------------------------------------------- |
@@ -18,39 +20,54 @@
 
 ## Set up a project
 
-After you install the package, run these commands at the root of your app.
+For CLI comparisons, `pnpm exec urk init --config` creates a starter config. You can also run a comparison without any setup files.
+
+Run the following commands from your app's root if you also want the agent guide and an MCP client entry.
 
 ```bash
 pnpm exec urk init
 pnpm exec urk doctor
 ```
 
-`init` creates `ui-review-kit.config.json`, copies the [agent guide](agents.md#install-the-agent-guide) to `.agents/skills/ui-review-kit/` and prints a server entry for an MCP client. Replace the two URLs in the config with your own. Pass `--config`, `--skill` or `--mcp` to run single steps. An existing file with other content stays as it is, and the output marks it as `skipped`. Add `--force` to replace it. `init` never replaces a symbolic link. It prints the MCP entry and does not edit the configuration of any client.
+`init` creates `ui-review-kit.config.json`, copies the [agent guide](agents.md#install-the-agent-guide) to `.agents/skills/ui-review-kit/` and prints an MCP client entry. Copy the entry into your client yourself. To run only selected steps, pass `--config`, `--skill` or `--mcp`. Existing files with different content are marked `skipped`. Review local edits before using `--force` to replace files. `init` skips symbolic links even with `--force`.
 
-`doctor` checks the Node.js version, starts Chromium once, validates the config file and compares the version of the installed guide with the CLI.
+The generated URLs point to ports 4173 and 4174. Replace them with your own running servers, or switch to a [Git comparison](configuration.md#compare-your-working-tree-with-a-branch). `doctor` checks Node.js, launches Chromium once and validates the config and guide. It doesn't start your app or test those URLs.
 
-| Exit code | `doctor`                                                                         | `init`                                              |
-| --------- | -------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `0`       | Everything is ready.                                                             | Finished. A skipped file does not change the code.  |
-| `1`       | A warning: the agent guide is missing or is for another version.                 | Not used.                                           |
-| `2`       | An error: old Node.js, no working Chromium, an invalid config or a wrong option. | A wrong option or a file that could not be written. |
+| Exit code | `doctor`                                                        | `init`                                              |
+| --------- | --------------------------------------------------------------- | --------------------------------------------------- |
+| `0`       | All setup checks passed.                                        | Finished. A skipped file does not change the code.  |
+| `1`       | The optional agent guide is missing, unreadable or out of date. | Not used.                                           |
+| `2`       | Check Node.js, Chromium, the config and the flags.              | A wrong option or a file that could not be written. |
 
-A project without a config file passes, because the file is optional. If your agent uses the MCP tools alone, you can ignore the warning about the guide. Both commands accept `--json`. In `doctor`, read `checks[].status`, `message` and `fix`.
+A missing config is fine. If the only warning concerns the agent guide, you can still run comparisons. In a shell that stops on nonzero exits, run `doctor` separately. Both commands accept `--json`. For `doctor`, read `checks[].status`, `message` and `fix`.
 
 ## Exit codes
 
-| Command                 | `0`                                    | `1`                                                        | `2`                                                           |
-| ----------------------- | -------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------- |
-| A comparison, `inspect` | The run met the policy of `--fail-on`. | The run found something that the policy forbids.           | The run did not finish.                                       |
-| `audit`                 | The audit finished.                    | It found a violation and `--fail-on accessibility` is set. | The audit did not finish.                                     |
-| `scenario`              | Every role passed.                     | A role has a change, a new issue or another HTTP status.   | At least one role was not verified, or the plan is not valid. |
-| `history`               | The reports were compared.             | Not used.                                                  | A report is missing or not valid.                             |
+| Command                 | `0`                         | `1`                                                                            | `2`                                                           |
+| ----------------------- | --------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| A comparison, `inspect` | The selected policy passed. | The selected policy failed.                                                    | The run did not finish.                                       |
+| `audit`                 | The audit finished.         | It found a violation and `--fail-on accessibility` is set.                     | The audit did not finish.                                     |
+| `scenario`              | Every role passed.          | A role has a counted visual change, a regression or an unexpected HTTP status. | At least one role was not verified, or the plan is not valid. |
+| `history`               | The reports were compared.  | Not used.                                                                      | A report is missing or not valid.                             |
 
 [Set up a project](#set-up-a-project) has the codes of `init` and `doctor`. A run that you stop with Ctrl+C ends with 130.
 
+For a comparison, `--fail-on none` can return 0 even when the report lists a regression. `--fail-on visual` adds counted visual changes to the default failures. With `--json`, use `exitCode` for the decision. The saved `report.json` contains the full results. See [how to read a report](reports.md).
+
 ## Options of a check
 
-These options belong to `inspect` and to both kinds of comparison. A [config file](configuration.md) can set most of them.
+Use the table that matches your command. A flag from another mode can stop the run with code 2.
+
+| Mode             | Options specific to this mode                                                                |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| `inspect`        | A positional URL or `--url`. Use `--fail-on regressions` or `--fail-on none`.                |
+| URL comparison   | `--base` and `--head`                                                                        |
+| Git comparison   | `--base-ref`, `--serve-cmd`, `--base-setup-cmd`, `--ready-path` and `--ready-timeout`        |
+| Both comparisons | `--open`, `--no-open`, `--markdown-out`, `--visual-min-region-pixels` and `--fail-on visual` |
+
+`inspect --fail-on visual` is invalid. When a shared config sets `failOn` to `visual`, `inspect` uses `regressions` instead. Only inspections and comparisons accept `--no-config`. [Other commands](#options-of-the-other-commands) have separate option lists.
+
+The tables below give defaults and details. A [config file](configuration.md) can set most of them.
 
 ### What to open
 
@@ -59,7 +76,7 @@ These options belong to `inspect` and to both kinds of comparison. A [config fil
 | `--base`, `--head`                      | None                                          | The URLs of two servers to compare                                                                            |
 | `--base-ref`, `--serve-cmd`             | None                                          | A branch, tag or commit to compare with the working tree, and the command that starts each version            |
 | `--base-setup-cmd`                      | None                                          | A command that prepares the temporary checkout before its server starts                                       |
-| `--ready-path`, `--ready-timeout`       | `/`, 30000 ms                                 | The path that must answer before the check starts, and how long to wait for it                                |
+| `--ready-path`, `--ready-timeout`       | `/`, 30000 ms                                 | Startup probe path and time limit. Any HTTP 2xx to 4xx response counts, including 404                         |
 | `--url`                                 | None                                          | The page for `inspect`, if you do not write it after the command                                              |
 | `--routes`                              | The page of the URL, or `/` with `--base-ref` | Comma-separated paths below the [path of the URL](compare.md#use-a-url-with-a-path)                           |
 | `--crawl`, `--no-crawl`, `--max-routes` | Off, 10 pages                                 | Follow links on the same site from the target or head page                                                    |
@@ -72,22 +89,22 @@ These options belong to `inspect` and to both kinds of comparison. A [config fil
 | Option                              | Default  | What it does                                                                                                       |
 | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
 | `--color-scheme`                    | `light`  | Ask each page for its `light` or `dark` theme                                                                      |
-| `--scroll-page`, `--no-scroll-page` | Off      | Scroll each page to the bottom before the capture, so content that loads on scroll is included                     |
+| `--scroll-page`, `--no-scroll-page` | Off      | Scroll down and back to trigger lazy loading, up to 60 screens                                                     |
 | `--mask`                            | None     | Cover comma-separated CSS selectors in screenshots. Layout checks still see those elements                         |
 | `--timeout`                         | 15000 ms | The limit for each navigation and each screenshot                                                                  |
 | `--concurrency`                     | 2        | The number of checks at the same time. A comparison loads base and head together. Use 1 to load one page at a time |
 
 ### What to do with the result
 
-| Option                          | Default                           | What it does                                                                                                                 |
-| ------------------------------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `--fail-on`                     | `regressions`                     | `regressions`, `none` or, for comparisons, `visual`. See [Choose what fails a run](compare.md#choose-what-fails-a-run)       |
-| `--visual-min-region-pixels`    | 100                               | The size at which one dense changed region or one faint color change counts. 0 counts by `diffRatio` alone. Comparisons only |
-| `--out`                         | `.ui-review-kit`                  | The folder for the reports and images                                                                                        |
-| `--markdown-out`                | None                              | A Markdown summary for a pull request. Comparisons only                                                                      |
-| `--open`, `--no-open`           | On in a local terminal, off in CI | Open the report in the browser. Comparisons only                                                                             |
-| `--json`                        | Off                               | Print one JSON object with the result or the error                                                                           |
-| `--config`, `-c`, `--no-config` | `ui-review-kit.config.json`       | Use another config file or none                                                                                              |
+| Option                          | Default                           | What it does                                                                                                               |
+| ------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `--fail-on`                     | `regressions`                     | `regressions`, `none` or, for comparisons, `visual`. See [Choose what fails a run](compare.md#choose-what-fails-a-run)     |
+| `--visual-min-region-pixels`    | 100                               | Minimum pixels for a dense region, a size change or repeated faint colors. 0 counts by `diffRatio` alone. Comparisons only |
+| `--out`                         | `.ui-review-kit`                  | Output folder. Comparisons write `report.html` and `report.json`. `inspect` saves PNGs only                                |
+| `--markdown-out`                | None                              | A Markdown summary for a pull request. Comparisons only                                                                    |
+| `--open`, `--no-open`           | On in a local terminal, off in CI | Open the report in the browser. Comparisons only                                                                           |
+| `--json`                        | Off                               | Print one JSON object with the result or the error                                                                         |
+| `--config`, `-c`, `--no-config` | `ui-review-kit.config.json`       | Use another config file or none                                                                                            |
 
 `--help` or `-h` shows the usage, and `--version` or `-v` shows the versions of the CLI and the report schema.
 

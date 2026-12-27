@@ -5,106 +5,108 @@
 [![CI status](https://github.com/chaeho95/ui-review-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/chaeho95/ui-review-kit/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/chaeho95/ui-review-kit/blob/main/LICENSE)
 
-`ui-review-kit` compares two versions of your web app in Chromium, such as your working tree and a Git branch. One offline HTML report shows the changed pixels, content wider than the screen, new console errors and failed API calls. It needs no account and no stored baseline screenshots.
+Compare two versions of a web page in Chromium. `ui-review-kit` saves an HTML report with both screenshots, the elements that overflowed, new console errors and requests that started failing.
 
-[Open a live report](https://chaeho95.github.io/ui-review-kit/) | [Get started](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md) | [All guides](https://github.com/chaeho95/ui-review-kit/blob/main/docs/README.md) | [Upgrade notes](https://github.com/chaeho95/ui-review-kit/blob/main/docs/upgrading.md)
-
-![The report tints the changed parts of the demo home page pink, draws a box around the changed area and lists the colors that became another color.](docs/assets/report-visual-overlay.png)
-
-This report compares two builds of the demo app in this repository. Pink marks the changed pixels, and the sentence above the screenshot says what changed.
+[Open a failed mobile check](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues) | [See an accessibility report](https://chaeho95.github.io/ui-review-kit/audit/) | [Compare three user roles](https://chaeho95.github.io/ui-review-kit/roles/)
 
 ## Quick start
 
-You need Node.js 20 or later. Install the tool and its browser in your project:
+| What do you have?           | Start here                                                                                                                                                            |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Two servers or preview URLs | [Compare one page](#compare-one-page)                                                                                                                                 |
+| Changes in a Git checkout   | [Compare Vite or Next.js with a branch](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md#compare-your-changes-with-main)                   |
+| One URL                     | [Inspect a page](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md#check-one-page) for screenshots and terminal output                      |
+| No app yet                  | [Try the order summary](#try-the-order-summary) or [edit a Vite or Next.js example](https://github.com/chaeho95/ui-review-kit/blob/main/examples/first-run/README.md) |
+
+### Try the order summary
+
+Already have two URLs? [Skip to the comparison](#compare-one-page).
+
+Use a source checkout for this example. The npm package contains the CLI. The [order pages](https://github.com/chaeho95/ui-review-kit/blob/main/examples/preview.mjs) live in this repository.
+
+If you already have the source, skip this step. Otherwise, run these commands in a directory where you can create a new folder.
 
 ```bash
-pnpm add -D ui-review-kit@0.12.3
+git clone --depth 1 https://github.com/chaeho95/ui-review-kit.git
+cd ui-review-kit
+```
+
+From the repository root, start both versions with Node.js. You can skip installing the repository's dependencies.
+
+```bash
+node examples/preview.mjs
+```
+
+Leave this terminal running. Open a second terminal in the same directory. The example uses ports 4173 and 4174. **Expect exit code `1` on the first comparison.** At mobile width the new version pushes the total off screen.
+
+### Compare one page
+
+For your own app, replace the addresses with two running versions. Use the older build as `--base` and the one you're reviewing as `--head`. Set `--routes` to a path both builds serve.
+
+Run the first command once to install Chromium. The second runs the published CLI without adding it to your app. These examples use pnpm and a POSIX shell. The CLI needs Node.js 20 or later. [Install locally with npm or pnpm](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md#install) if you plan to run it again.
+
+```bash
 pnpm dlx playwright@1.66.1 install chromium
+pnpm dlx ui-review-kit@0.12.3 --no-config \
+  --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 \
+  --routes / --viewports mobile --out .ui-review-kit/first --no-open
 ```
 
-Start your app and check one page. This prints layout issues, console errors and failed requests at desktop and mobile size:
+On exit `0` or `1`, open `.ui-review-kit/first/report.html`. On macOS, run `open .ui-review-kit/first/report.html`. Check a heading or button you recognize in both screenshots. A server can return the home page for an unknown route with status 200.
 
-```bash
-pnpm exec urk inspect http://127.0.0.1:3000/pricing
-```
+| Exit code | What to do                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| `0`       | Review any visual changes. A color change alone can produce `WARN` and still pass.              |
+| `1`       | Open `Issues` to find the element or request that failed. For a visual failure, check `Visual`. |
+| `2`       | Read the terminal error. A report in the folder may belong to an older run.                     |
 
-To compare your changes with `main`, stop the app and let the tool start both versions:
+### Check the fix
 
-```bash
-pnpm exec urk --base-ref main \
-  --serve-cmd "pnpm dev --host 127.0.0.1 --port {port} --strictPort" \
-  --routes /,/pricing
-```
+In the order example, `Issues` flags a 145px overflow. The `main` element is 520px wide on a 375px screen.
 
-These flags fit Vite. For Next.js, the command is `pnpm dev --hostname 127.0.0.1 --port {port}`. The report opens in your browser when the comparison is done, and the exit code tells a script how it ended:
+1. In the first terminal, press Ctrl+C and run `node examples/preview.mjs --fixed`.
+2. In the second terminal, repeat the comparison with `--out .ui-review-kit/restored` to keep both reports.
+3. Open `.ui-review-kit/restored/report.html`. Both screenshots should show the $24.00 total and the command should exit with `0`. Stop the servers with Ctrl+C.
 
-| Exit code | Meaning                                                                     |
-| --------- | --------------------------------------------------------------------------- |
-| `0`       | Nothing new is broken. The report can still show visual changes to look at. |
-| `1`       | Your version has a new layout issue, console error or failed request.       |
-| `2`       | The run did not finish. The error says why.                                 |
+## Read the pricing report
 
-With npm, use `npm install -D`, `npx playwright@1.66.1 install chromium` and `npx urk`. [Get started](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md) explains each step.
+A CSS fix can clear one issue while the check still fails. Open the [pricing demo](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues) and look at `Issues`. The banner extends 157px beyond the viewport. A badge also fails to load, and `GET /api/plans` goes from 200 to 500. [Fix just the banner](https://github.com/chaeho95/ui-review-kit/blob/main/docs/development.md#change-one-rule-and-check-again) and compare the two reports.
+
+![The mobile pricing check lists a wide banner, a broken badge and an API request that failed.](docs/assets/report-regressions.png)
 
 ## What it checks
 
-| Area           | What the result lists                                                                             | Fails a run by default                       |
-| -------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Screenshots    | Changed pixels and areas, recolored parts, content that moved, a page that grew or shrank         | No, add `--fail-on visual`                   |
-| Layout         | Content that runs past the edge of the screen, also inside a dialog, and images that did not load | Yes                                          |
-| Console        | Errors, uncaught exceptions and hydration warnings                                                | Yes                                          |
-| Network        | `fetch` and XHR calls that answer with HTTP 400 or higher                                         | Yes                                          |
-| JSON responses | Top-level keys that an API added or removed                                                       | No                                           |
-| Accessibility  | Violations of the axe-core rules, and rules that a person has to check                            | No, add `--fail-on accessibility` to `audit` |
-| Design         | Headings no larger than the text, tight line spacing, uneven lists                                | Never, only `audit` lists it                 |
+| Check       | What to look for                                                         | Default comparison                                                     |
+| ----------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Screenshots | Pixels, colors, movement and page size                                   | Review changes. Add `--fail-on visual` to fail on counted differences. |
+| Layout      | Horizontal overflow and broken images                                    | Fails on new issues                                                    |
+| Console     | Errors, uncaught exceptions and hydration warnings                       | Fails on new errors                                                    |
+| Network     | Matching fetch or XHR responses that move from below 400 to 400 or above | Fails on those transitions                                             |
+| JSON        | Added or removed top-level keys                                          | For review                                                             |
 
-A comparison counts only what is new. An error that the old version logs as well stays visible in the report and does not fail the run.
+For a single URL, `inspect` prints the findings and saves screenshots. Use [`audit`](https://github.com/chaeho95/ui-review-kit/blob/main/docs/audit.md) for an accessibility and design report. See [what the checks measure](https://github.com/chaeho95/ui-review-kit/blob/main/docs/checks.md) for thresholds and request matching.
 
-## What you can do
+## Save settings for your project
 
-Put `pnpm exec` or `npx` in front of each command.
+After a [local install](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md#install), run `pnpm exec urk init --config`. Replace the two URLs in `ui-review-kit.config.json` and run `pnpm exec urk`. Leave out `--no-config` so the CLI reads your settings. Choose a fresh `--out` folder to keep each report.
 
-| Task                                              | Command                              | Guide                                                                                                       |
-| ------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Check one running app                             | `urk inspect URL`                    | [Get started](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md)                  |
-| Compare your changes with a branch, tag or commit | `urk --base-ref REF --serve-cmd CMD` | [Compare two versions](https://github.com/chaeho95/ui-review-kit/blob/main/docs/compare.md)                 |
-| Compare two servers or deployed previews          | `urk --base URL --head URL`          | [Compare two versions](https://github.com/chaeho95/ui-review-kit/blob/main/docs/compare.md)                 |
-| Review the accessibility and design of a page     | `urk audit URL`                      | [Review accessibility and design](https://github.com/chaeho95/ui-review-kit/blob/main/docs/audit.md)        |
-| Compare what each role sees after clicks          | `urk scenario PLAN.json --out DIR`   | [Compare screens by role](https://github.com/chaeho95/ui-review-kit/blob/main/docs/scenarios.md)            |
-| Count what changed between saved reports          | `urk history OLD.json NEW.json`      | [Read a report](https://github.com/chaeho95/ui-review-kit/blob/main/docs/reports.md#compare-report-history) |
-| Write a config file and check the setup           | `urk init` and `urk doctor`          | [Commands and options](https://github.com/chaeho95/ui-review-kit/blob/main/docs/cli.md#set-up-a-project)    |
+If setup fails, run `pnpm exec urk doctor`. When the only warning is a missing agent guide, you can still compare pages. The guide is optional even though `doctor` exits with code 1.
 
 ## Automate the checks
 
 ### GitHub Actions
 
-Add this step after your workflow has installed the packages. The action reads the comparison from the config file, adds a summary to the job and keeps one comment on the pull request up to date.
-
-```yaml
-- uses: chaeho95/ui-review-kit@v0.12
-  with:
-    config: ui-review-kit.config.json
-```
-
-The [CI guide](https://github.com/chaeho95/ui-review-kit/blob/main/docs/ci.md) has the whole workflow and an example of the file.
+Start with the [complete workflow](https://github.com/chaeho95/ui-review-kit/blob/main/docs/ci.md#compare-a-pull-request-with-its-base-branch). It includes the checkout history and the config file. The action normally uploads the report and attempts to comment on the PR. The example turns both off. Logs and a job summary can still include route names.
 
 ### AI agents
 
-`urk mcp` is a local MCP server with seven tools. This command registers it in Claude Code. For Codex, replace `claude` with `codex`.
+[Connect a client](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md#connect-a-client) or use the CLI. Check [tool permissions](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md#approval-prompts) before allowing shell commands or interactions. For a review of two running builds, give the agent both URLs and a route.
 
-```bash
-claude mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.12.3 mcp
-```
-
-Then ask for the review in your own words:
-
-> Compare my working tree with main on /pricing at mobile size. Show me each changed area and the cause of every new issue. Fix the overflow and run the same check again.
-
-Two of the tools run your shell commands or click in your app. Read [which clients ask before such a call](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md#approval-prompts) before you register the server.
+> Compare this route at mobile width. Check that both screenshots show the intended page. List the new issues, capture warnings and report path. Leave the app unchanged.
 
 ## Guides
 
-The [list of guides](https://github.com/chaeho95/ui-review-kit/blob/main/docs/README.md) says what is on each page. Links at the end of a page lead to the next one.
+[Browse the guides by task](https://github.com/chaeho95/ui-review-kit/blob/main/docs/README.md).
 
 | Category          | Guides                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -116,12 +118,12 @@ The [list of guides](https://github.com/chaeho95/ui-review-kit/blob/main/docs/RE
 
 ## Limits
 
-- The checks run in Chromium only. Firefox and Safari can render the same page in another way.
-- Both versions have to run during the comparison. The tool keeps no approved screenshots from earlier runs.
-- Content that never comes to rest, such as an animated image, can differ in every run. Cover it with `--mask`.
+- The checks run in Chromium. Test Firefox and Safari separately.
+- Both versions must run during a comparison. You can run the CLI without signing up or storing baseline screenshots.
+- Content that changes between captures, such as an animated image, can produce a diff on every run. Use `--mask` to cover it in screenshots. Layout checks still run.
 
-[What the checks measure](https://github.com/chaeho95/ui-review-kit/blob/main/docs/checks.md#limits) lists the other limits and the smallest changes that the default settings find. A report contains your screenshots and console messages, so read [what stays out of it](https://github.com/chaeho95/ui-review-kit/blob/main/docs/privacy.md) before you share one.
+Review [what the report contains](https://github.com/chaeho95/ui-review-kit/blob/main/docs/privacy.md) before sharing screenshots and console messages. See [limits](https://github.com/chaeho95/ui-review-kit/blob/main/docs/checks.md#limits) for changes the default settings can miss.
 
 ## Contribute
 
-To report a wrong result, [open an issue](https://github.com/chaeho95/ui-review-kit/issues/new) with the output of `urk --version`, your operating system and the smallest page that shows it. Leave tokens and private screenshots out. For a security problem, use the [private form](https://github.com/chaeho95/ui-review-kit/security/policy) instead. The [development guide](https://github.com/chaeho95/ui-review-kit/blob/main/docs/development.md) explains how to run the demo and the tests. The code is under the [MIT license](https://github.com/chaeho95/ui-review-kit/blob/main/LICENSE).
+To report an unexpected result, [open an issue](https://github.com/chaeho95/ui-review-kit/issues/new) with your CLI version, operating system and the smallest page that reproduces the problem. Leave tokens and private screenshots out. For a security problem, follow the [private reporting instructions](https://github.com/chaeho95/ui-review-kit/security/policy) instead. The [development guide](https://github.com/chaeho95/ui-review-kit/blob/main/docs/development.md) explains how to run the demo and the tests. The code is under the [MIT license](https://github.com/chaeho95/ui-review-kit/blob/main/LICENSE).

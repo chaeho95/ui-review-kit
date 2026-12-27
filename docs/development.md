@@ -2,42 +2,92 @@
 
 # Development
 
-This page explains how to build the repository, run its demo and tests, and send a change.
+For a first comparison, [run two order pages](../README.md#try-the-order-summary) with Node.js. To work on the CLI or the viewer, use the demo app below. It exercises the layout, console and network checks, the accessibility report and three user roles.
 
 ## Run the repository demo
 
-Use Node.js 22 and pnpm 12.11.2 to build the repository. Start in a directory where you keep your projects.
+To see the results without building, open the [mobile comparison](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues), [accessibility review](https://chaeho95.github.io/ui-review-kit/audit/) or [role summary](https://chaeho95.github.io/ui-review-kit/roles/).
+
+Use Node.js 22 and pnpm 12.11.2. If you already have the source, open the repository root and skip the clone step.
+
+### Get the source
 
 ```bash
 git clone https://github.com/chaeho95/ui-review-kit.git
 cd ui-review-kit
+```
+
+### Generate the reports
+
+The script prefers ports 4173 and 4174 and can choose free ports if those are busy. If your shell sets `NODE_ENV` globally, run `unset NODE_ENV` in this POSIX terminal before installing and building. Use these commands at the repository root.
+
+```bash
 pnpm install --frozen-lockfile
 pnpm --filter ui-review-kit exec playwright install chromium
 pnpm run build
-pnpm run test:e2e
+pnpm run build:demo-report
 ```
 
-`test:e2e` runs the scripts in `scripts/run-e2e.mjs` at the same time, by default as many as half of the CPU cores and at least two. Each script gets its own temporary directory and free ports. The longer scripts also run their parts at the same time, and a failure names the part. The run continues after a failure, prints the log of every failed script at the end and exits with code 1. Set `E2E_CONCURRENCY=1` to run one script at a time, or start one script directly with `node scripts/e2e-smoke.mjs`. Add a new `scripts/e2e-*.mjs` file to the list in `scripts/run-e2e.mjs`. A test fails when one is missing.
+Open `.demo-pages/index.html`, `.demo-pages/audit/index.html` and `.demo-pages/roles/index.html`. If Finder hides the folder, run `open .demo-pages` from the repository root on macOS.
 
-The smoke test starts both demo variants and removes its temporary reports on exit. To keep a report, start the two servers in separate POSIX terminals at the repository root.
+The demo script starts both servers and stops them when it finishes. The comparison and the `scenario` command both exit with code 1 because the demo contains deliberate errors. The audit exits with code 0. The script checks the exit codes and report contents. When those checks pass, it exits with code 0 and leaves six HTML files, including one for each role.
+
+## Run two servers manually
+
+Use this path to edit the demo. Complete the [setup steps](#generate-the-reports) through `pnpm run build`. If the [order example](../README.md#try-the-order-summary) is running, stop it first. It uses the same ports. Use `127.0.0.1` and the ports below so the role plan can reuse its test cookies.
+
+**Terminal 1** starts the base version from the repository root.
 
 ```bash
 VITE_DEMO_VARIANT=base pnpm --filter @ui-review-kit/demo-app dev --host 127.0.0.1 --port 4173 --strictPort --bypass-lock
 ```
 
+**Terminal 2** starts the changed version from the same directory.
+
 ```bash
 VITE_DEMO_VARIANT=head pnpm --filter @ui-review-kit/demo-app dev --host 127.0.0.1 --port 4174 --strictPort --bypass-lock
 ```
 
-Run this command in a third terminal. The demo intentionally fails the comparison on `/pricing`, so expect exit code 1 and four checks. Stop each server with Ctrl+C when you finish.
+**Terminal 3** runs the CLI you just built. Run this at the repository root. In your own app, the equivalent is `pnpm exec urk` after a local install. The demo intentionally fails the comparison on `/pricing`, so expect exit code 1 and four checks. Keep the servers running for the CSS exercise below. Otherwise, stop each server with Ctrl+C.
 
 ```bash
 node packages/cli/dist/index.js --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 --routes /,/pricing --no-open
 ```
 
+## Change one rule and check again
+
+With both servers running, compare the base build with itself in a third terminal. This check should pass. If the screenshots already differ, look for content that changes between page loads before you edit the CSS.
+
+```bash
+node packages/cli/dist/index.js --no-config --base http://127.0.0.1:4173 --head http://127.0.0.1:4173 --routes /pricing --viewports mobile --out .ui-review-kit/control --no-open
+```
+
+Now use the changed build on port 4174. Expect exit code 1. In `.ui-review-kit/before/report.html`, look for a banner wider than the viewport, a broken badge and a 500 response for `/api/plans`.
+
+```bash
+node packages/cli/dist/index.js --no-config --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 --routes /pricing --viewports mobile --out .ui-review-kit/before --no-open
+```
+
+In a disposable local copy, find `.pricing-wide-banner` in `examples/demo-app/src/styles.css`. Change only `width: 520px` and `min-width: 520px` to the two declarations below. Keep the other styles.
+
+```css
+.pricing-wide-banner {
+  width: min(520px, 100%);
+  min-width: 0;
+}
+```
+
+Run the same comparison into a new directory.
+
+```bash
+node packages/cli/dist/index.js --no-config --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 --routes /pricing --viewports mobile --out .ui-review-kit/after --no-open
+```
+
+Open `.ui-review-kit/after/report.html`. The banner now fits. The badge still fails to load, `/api/plans` still returns 500 and the page still logs a pricing error. The comparison exits with code 1 again. [Compare the saved reports](reports.md#compare-report-history) and look for `layoutIssues: -1` in the second entry's `delta`. Restore both original declarations before running the tests or rebuilding the demo. Stop both servers with Ctrl+C.
+
 ## Build the live demo pages
 
-GitHub Pages shows what three commands find in the demo app. Build the same pages after `pnpm run build`.
+If you ran the [repository demo](#run-the-repository-demo), you already have these pages. To rebuild them, stop the two manual servers first and restore the original CSS.
 
 ```bash
 pnpm run build:demo-report
@@ -59,7 +109,15 @@ node packages/cli/dist/index.js scenario examples/demo-app/roles/roles.json --ou
 
 The page `/workspace` of the demo app reads the role from a plain cookie, so the two state files next to the plan hold no secret. A real app must take the role from a session that the server checks.
 
-The Pages workflow publishes the pages from `main` when the viewer, the core package, the CLI, the demo app, the script or the workflow changes. It also runs on manual start. It does not run for pull requests or releases: the merge that sets a release version already publishes that commit.
+The Pages workflow publishes the pages from `main` when the viewer, the core package, the CLI, the demo app, the script or the workflow changes. It also runs on manual start. Pull requests and release events do not trigger it.
+
+## Run the end-to-end tests
+
+Run `pnpm run test:e2e` after building in a Git checkout. The smoke test creates a temporary Git worktree from `HEAD`. If you see `Setup did not start`, check `git rev-parse --verify HEAD`. A ZIP of the source has no Git history. You can still use `pnpm run build:demo-report` to generate and keep the example reports.
+
+If `inspect_url` reports `BROWSER_MISSING` but the CLI works, check which browser directory the MCP process can see. The smoke test starts an MCP client that can drop `PLAYWRIGHT_BROWSERS_PATH`. On Linux or macOS, run `(unset PLAYWRIGHT_BROWSERS_PATH XDG_CACHE_HOME && pnpm --filter ui-review-kit exec playwright install chromium)` as the same user to install Chromium in Playwright's default cache.
+
+`test:e2e` runs the scripts in `scripts/run-e2e.mjs` at the same time, by default as many as half of the CPU cores and at least two. Each script gets its own temporary directory and free ports. The longer scripts also run their parts at the same time, and a failure names the part. The run continues after a failure, prints the log of every failed script at the end and exits with code 1. Set `E2E_CONCURRENCY=1` to run one script at a time, or start one script directly with `node scripts/e2e-smoke.mjs`. Add a new `scripts/e2e-*.mjs` file to the list in `scripts/run-e2e.mjs`. A test fails when one is missing.
 
 ## Keep the supported Node.js versions
 
@@ -77,7 +135,7 @@ node scripts/e2e-policy.mjs
 node scripts/e2e-audit.mjs
 ```
 
-Run `node scripts/e2e-mcp-tools.mjs` after the build to call the MCP tools of 0.11.0 and the setup commands. The release check runs the same script on the published package.
+Run `node scripts/e2e-mcp-tools.mjs` after the build to call the MCP tools and the setup commands. The release check runs the same script on the published package.
 
 The source test traces aliases and cycles. Check the active theme and [CSS fallback rules](https://www.w3.org/TR/css-variables/) in the browser. The policy test waits for a delayed control. The audit test checks a pixel below the viewport and the warning for a missing image.
 
@@ -94,6 +152,16 @@ Decline requests for `tsconfig` path aliases, bundler plugins, `export * as` nam
 Run `node scripts/e2e-viewer.mjs --large` after the build. The CLI compares 100 local routes at two viewport sizes. The test checks all 200 entries, opens the report offline and exercises keyboard navigation and route selection. It prints the HTML size in bytes and the elapsed time through capture and file reads. Viewer interaction time is separate from this measurement.
 
 Start the CI workflow manually to run this check twice after the standard suite. Each run creates a new report. A failure stops the job. Push and pull request runs keep the 30-route fixture.
+
+## Troubleshoot a fresh checkout
+
+| Symptom                                                     | What to do                                                                                                                                                                          |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Failed to resolve entry for package "@ui-review-kit/core"` | Build the core package with `pnpm --filter @ui-review-kit/core build`, then run `pnpm test`. For a full check, `pnpm run check` already builds core before running tests.           |
+| `act is not a function` in viewer tests                     | Check for `NODE_ENV=production`. Run `NODE_ENV=test pnpm run check` in a POSIX shell. React's production build omits this test helper.                                              |
+| `The viewer bundle contains the development sample report.` | Check for `NODE_ENV=test` in your build environment. Run `(unset NODE_ENV && pnpm run build)` in a POSIX shell. The size check rejects the sample even if you raise the byte limit. |
+
+If a job combines multiple test suites, a line such as `fail 0` can refer to just one suite. Check the command's exit code and the first error from the package that failed. Keep test-only variables local to the test step.
 
 ## Check the viewer size
 
@@ -122,13 +190,13 @@ The two largest cases use 1440 x 10000 images and 500 masks. The first compares 
 
 ## Change a guide
 
-The list in `docs/README.md` sets the order of the pages. When you add a guide, add it to that list and to the table in `README.md`, and give it the links at its start and end. Keep details out of `README.md`, because npm shows it as the first page. This test names the page and the link that are wrong:
+`docs/README.md` sets the order of the guides. Add a new guide to that list and to the table in `README.md`. Include the category and links to adjacent guides. Keep the root README short because npm displays it on the package page. This test identifies broken links by file.
 
 ```bash
 node --test scripts/docs.test.mjs
 ```
 
-A section that moves to another page leaves a link on the old page, since the README and the agent guide of a published version still point there.
+If you move a section, keep its original heading or anchor and link to its new location. Earlier npm releases still point to the old address.
 
 ## Verify a published version
 
@@ -150,7 +218,9 @@ pnpm run test:e2e
 pnpm --filter ui-review-kit pack --dry-run
 ```
 
-`pnpm install` sets up three Git hooks. The pre-commit hook runs ESLint and Prettier on staged files. The commit-msg hook checks the message format in the guidelines. The pre-push hook runs `pnpm run check`. If a hook does not run, restore the hook path with `node scripts/prepare.mjs`. `pnpm run check` reports a wrong hook path in a local checkout.
+If one of these commands fails, check the [fresh checkout notes](#troubleshoot-a-fresh-checkout).
+
+In a local Git checkout with Husky enabled, `pnpm install` sets up three Git hooks. The pre-commit hook runs ESLint and Prettier on staged files. The commit-msg hook checks the message format in the guidelines. The pre-push hook runs `pnpm run check`. If a hook does not run, restore the hook path with `node scripts/prepare.mjs`. `pnpm run check` reports a wrong hook path in a local checkout.
 
 To [report a bug](https://github.com/chaeho95/ui-review-kit/issues/new), include the CLI version, operating system, Node.js version, a minimal reproduction and the expected and actual results. Replace private URLs and account data with test values. Keep authentication files, headers and private screenshots out of public issues. Review reports before you attach them.
 
