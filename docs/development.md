@@ -122,9 +122,19 @@ If `inspect_url` reports `BROWSER_MISSING` but the CLI works, check which browse
 
 ## Keep the supported Node.js versions
 
-The published CLI supports Node.js 20 and later, while this repository uses 22. Both packages install the types of Node.js 20, so `pnpm run check` fails when the code calls an API that only a later version has. The CI job `node-versions` builds with 22 and then runs the end-to-end scripts on 20, 24 and 26. To repeat that on your computer, build first, switch the version and run `node scripts/run-e2e.mjs`.
+The published CLI supports Node.js 20 and later. The repository builds with Node.js 22. Both the core and CLI packages use Node.js 20 types to catch calls to newer APIs during type checking.
 
-The CI job `windows-e2e` runs the unit tests and the end-to-end scripts on Windows. It skips the tests that need a Unix shell, signals or file permissions, among them the tests of the action.
+On pull requests and pushes to `main`, CI runs `check`, `windows-worktree` and `e2e`. The Windows job checks Git worktrees, dependency copies, report paths, file locks, MCP, scenario plans and design evidence. The Linux job runs the end-to-end scripts and tests the composite action.
+
+For broader coverage, open **Actions > Compatibility > Run workflow**, select your branch and choose a suite.
+
+| Suite           | When to run it                                        | What it runs                                                                                         |
+| --------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `windows-e2e`   | After changing paths, process handling or file access | The workspace tests and end-to-end scripts on Windows. Tests that require Unix behavior are skipped. |
+| `node-versions` | After changing runtime APIs or dependencies           | A build with Node.js 22 followed by the end-to-end scripts on Node.js 20, 24 and 26.                 |
+| `all`           | Before a release                                      | Both suites.                                                                                         |
+
+To repeat a Node.js check locally, build with Node.js 22, switch to the version you want to test and run `node scripts/run-e2e.mjs`. To check a 100-route report twice, run the **CI** workflow manually.
 
 ## Check rendering changes
 
