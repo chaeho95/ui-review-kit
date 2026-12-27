@@ -1,6 +1,6 @@
 # Guides
 
-Open the [mobile pricing report](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues) to see a failed check without installing anything.
+Read the [single-page guide](https://chaeho95.github.io/ui-review-kit/) or open the [mobile pricing report](https://chaeho95.github.io/ui-review-kit/demo/#check=4&tab=issues) to see a failed check without installing anything.
 
 | What do you want to try?            | Start here                                                                                                                                      |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |

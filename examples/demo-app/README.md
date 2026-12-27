@@ -1,6 +1,6 @@
 # Try the demo app
 
-The demo serves two versions of the same app. The home page changes color in `head`. On `/pricing`, the banner is too wide, a badge is missing and the request for plans fails. [Open the mobile report](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues) to see all three problems without building the app.
+The demo serves two versions of the same app. The home page changes color in `head`. On `/pricing`, the banner is too wide, a badge is missing and the request for plans fails. [Open the mobile report](https://chaeho95.github.io/ui-review-kit/demo/#check=4&tab=issues) to see all three problems without building the app.
 
 Want a single failure you can fix in one step? Try the [order example](../../README.md#try-the-order-summary). Stop it before running this demo because they share ports 4173 and 4174.
 
@@ -14,7 +14,7 @@ pnpm run build:demo-report
 
 | Open in `.demo-pages/` | What to check                                | Expected result                                                    |
 | ---------------------- | -------------------------------------------- | ------------------------------------------------------------------ |
-| `index.html`           | Select `/`, then `/pricing` at mobile width. | The home page has visual changes only. The pricing page fails.     |
+| `demo/index.html`      | Select `/`, then `/pricing` at mobile width. | The home page has visual changes only. The pricing page fails.     |
 | `audit/index.html`     | Find `color-contrast` on `.eyebrow-badge`.   | The default audit reports a violation without failing the process. |
 | `roles/index.html`     | Compare guest, viewer and admin.             | A status mismatch can fail a check even if both screenshots match. |
 

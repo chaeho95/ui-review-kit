@@ -3,13 +3,36 @@ import { readFileSync } from 'node:fs';
 import { escapeHtml as escape } from './escape-html.js';
 import type { AuditReport } from './audit.js';
 
+function ruleLinks(id: string, helpUrl: string) {
+  const link = (href: string, label: string) =>
+    `<p><a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${escape(label)} (opens in a new tab)</a></p>`;
+  const criterion =
+    id === 'color-contrast'
+      ? link(
+          'https://www.w3.org/TR/WCAG22/#contrast-minimum',
+          'W3C WCAG 2.2, 1.4.3 Contrast (Minimum)',
+        )
+      : '';
+  if (!URL.canParse(helpUrl)) return criterion;
+  const url = new URL(helpUrl);
+  if (
+    url.protocol !== 'https:' ||
+    url.host !== 'dequeuniversity.com' ||
+    url.username ||
+    url.password ||
+    !url.pathname.startsWith('/rules/')
+  )
+    return criterion;
+  return criterion + link(url.href, `Deque University guide to the axe ${id} rule`);
+}
+
 function rules(items: AuditReport['checks'][number]['accessibility']['violations']) {
   return items
     .map(
       (rule) => `<details><summary>${escape(rule.help)} (${rule.affected})</summary>
  <p>${escape([rule.id, rule.impact ?? 'Unrated', ...rule.criteria].join(' / '))}</p>
  <ul>${rule.targets.map((target) => '<li><code>' + escape(target) + '</code></li>').join('')}</ul>
- <a href="${escape(rule.helpUrl)}" target="_blank" rel="noopener noreferrer">Read the ${escape(rule.id)} guide online</a></details>`,
+ ${ruleLinks(rule.id, rule.helpUrl)}</details>`,
     )
     .join('');
 }

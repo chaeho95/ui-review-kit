@@ -126,3 +126,25 @@ test('the Pages workflow starts only from main or by hand', () => {
   );
   assert.match(triggers, /branches:\n\s+- main\n/);
 });
+
+test('the guide includes the current documentation, examples and demo links', async () => {
+  const { buildGuide } = await import('./build-guide.mjs');
+  const html = buildGuide();
+  const attrs = (pattern) => Array.from(html.matchAll(pattern), (m) => m[1]);
+  const ids = attrs(/ id="([^"]+)"/g);
+  const links = attrs(/ href="#([^"]+)"/g);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const anchor of links) assert.ok(ids.includes(anchor), anchor);
+  const articles = attrs(/<article id="([^"]+)"/g);
+  assert.deepEqual(articles, attrs(/data-doc="([^"]+)"/g));
+  assert.ok(articles.includes('frameworks'));
+  for (const [, name] of readFileSync('docs/README.md', 'utf8').matchAll(/\]\(([a-z-]+)\.md\)/g))
+    assert.ok(articles.includes(name), name);
+  assert.ok(html.includes('href="#source--examples-preview-mjs"'));
+  assert.ok(
+    html.includes('href="https://chaeho95.github.io/ui-review-kit/demo/#check=4&amp;tab=issues"'),
+  );
+  assert.ok(html.includes('id="overview--compare-one-page"'));
+  assert.equal(html.match(/<script>/g).length, 2);
+  assert.doesNotMatch(html, /<!-- GUIDE_CONTENT -->|<input type="search"|<img [^>]*src="https?:/);
+});

@@ -5,9 +5,9 @@
 [![CI status](https://github.com/chaeho95/ui-review-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/chaeho95/ui-review-kit/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/chaeho95/ui-review-kit/blob/main/LICENSE)
 
-Compare two versions of a web page in Chromium. `ui-review-kit` saves an HTML report with both screenshots, the elements that overflowed, new console errors and requests that started failing.
+Compare the same page on two running builds in Chromium. One local HTML report shows both screenshots, layout changes, new console errors and failed requests. You can start without an account or saved baseline images.
 
-[Open a failed mobile check](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues) | [See an accessibility report](https://chaeho95.github.io/ui-review-kit/audit/) | [Compare three user roles](https://chaeho95.github.io/ui-review-kit/roles/)
+[Read the guide](https://chaeho95.github.io/ui-review-kit/) | [Open the mobile demo](https://chaeho95.github.io/ui-review-kit/demo/#check=4&tab=issues) | [Try Vite or Next.js](https://chaeho95.github.io/ui-review-kit/#frameworks)
 
 ## Quick start
 
@@ -18,9 +18,28 @@ Compare two versions of a web page in Chromium. `ui-review-kit` saves an HTML re
 | One URL                     | [Inspect a page](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md#check-one-page) for screenshots and terminal output                      |
 | No app yet                  | [Try the order summary](#try-the-order-summary) or [edit a Vite or Next.js example](https://github.com/chaeho95/ui-review-kit/blob/main/examples/first-run/README.md) |
 
-### Try the order summary
+### Compare one page
 
-Already have two URLs? [Skip to the comparison](#compare-one-page).
+Have two URLs? Replace the addresses below. To try the command with sample pages, [start the order summary first](#try-the-order-summary). Use the older build as `--base` and the one you're reviewing as `--head`. Set `--routes` to a path both builds serve.
+
+Run the first command once to install Chromium. The second runs the CLI with Node.js 20 or later, pnpm and a POSIX shell. [Use npm or install locally](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md#install) if you prefer.
+
+```bash
+pnpm dlx playwright@1.66.1 install chromium
+pnpm dlx ui-review-kit@0.12.4 --no-config \
+  --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 \
+  --routes / --viewports mobile --out .ui-review-kit/first --no-open
+```
+
+On exit `0` or `1`, open `.ui-review-kit/first/report.html`. On macOS, run `open .ui-review-kit/first/report.html`. Check a heading or button you recognize in both screenshots. A server can return the home page for an unknown route with status 200.
+
+| Exit code | What to do                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------------- |
+| `0`       | Review any visual changes. A color change alone can produce `WARN` and still pass.              |
+| `1`       | Open `Issues` to find the element or request that failed. For a visual failure, check `Visual`. |
+| `2`       | Read the terminal error. A report in the folder may belong to an older run.                     |
+
+### Try the order summary
 
 Use a source checkout for this example. The npm package contains the CLI. The [order pages](https://github.com/chaeho95/ui-review-kit/blob/main/examples/preview.mjs) live in this repository.
 
@@ -37,28 +56,7 @@ From the repository root, start both versions with Node.js. You can skip install
 node examples/preview.mjs
 ```
 
-Leave this terminal running. Open a second terminal in the same directory. The example uses ports 4173 and 4174. **Expect exit code `1` on the first comparison.** At mobile width the new version pushes the total off screen.
-
-### Compare one page
-
-For your own app, replace the addresses with two running versions. Use the older build as `--base` and the one you're reviewing as `--head`. Set `--routes` to a path both builds serve.
-
-Run the first command once to install Chromium. The second runs the published CLI without adding it to your app. These examples use pnpm and a POSIX shell. The CLI needs Node.js 20 or later. [Install locally with npm or pnpm](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md#install) if you plan to run it again.
-
-```bash
-pnpm dlx playwright@1.66.1 install chromium
-pnpm dlx ui-review-kit@0.12.3 --no-config \
-  --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 \
-  --routes / --viewports mobile --out .ui-review-kit/first --no-open
-```
-
-On exit `0` or `1`, open `.ui-review-kit/first/report.html`. On macOS, run `open .ui-review-kit/first/report.html`. Check a heading or button you recognize in both screenshots. A server can return the home page for an unknown route with status 200.
-
-| Exit code | What to do                                                                                      |
-| --------- | ----------------------------------------------------------------------------------------------- |
-| `0`       | Review any visual changes. A color change alone can produce `WARN` and still pass.              |
-| `1`       | Open `Issues` to find the element or request that failed. For a visual failure, check `Visual`. |
-| `2`       | Read the terminal error. A report in the folder may belong to an older run.                     |
+Leave this terminal running. Open a second terminal in the same directory. The example uses ports 4173 and 4174. **Expect exit code `1` on the first comparison.** At mobile width the new version pushes the total off screen. [Run the comparison above](#compare-one-page) in the second terminal, then [check the fix](#check-the-fix).
 
 ### Check the fix
 
@@ -70,7 +68,9 @@ In the order example, `Issues` flags a 145px overflow. The `main` element is 520
 
 ## Read the pricing report
 
-A CSS fix can clear one issue while the check still fails. Open the [pricing demo](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues) and look at `Issues`. The banner extends 157px beyond the viewport. A badge also fails to load, and `GET /api/plans` goes from 200 to 500. [Fix just the banner](https://github.com/chaeho95/ui-review-kit/blob/main/docs/development.md#change-one-rule-and-check-again) and compare the two reports.
+[Open the accessibility audit](https://chaeho95.github.io/ui-review-kit/audit/) to check one page or [compare three user roles](https://chaeho95.github.io/ui-review-kit/roles/) to review a signed-in flow.
+
+A CSS fix can clear one issue while the check still fails. Open the [pricing demo](https://chaeho95.github.io/ui-review-kit/demo/#check=4&tab=issues) and look at `Issues`. The banner extends 157px beyond the viewport. A badge also fails to load, and `GET /api/plans` goes from 200 to 500. [Fix just the banner](https://github.com/chaeho95/ui-review-kit/blob/main/docs/development.md#change-one-rule-and-check-again) and compare the two reports.
 
 ![The mobile pricing check lists a wide banner, a broken badge and an API request that failed.](docs/assets/report-regressions.png)
 
@@ -106,7 +106,10 @@ Start with the [complete workflow](https://github.com/chaeho95/ui-review-kit/blo
 
 ## Guides
 
-[Browse the guides by task](https://github.com/chaeho95/ui-review-kit/blob/main/docs/README.md).
+[Open the single-page guide](https://chaeho95.github.io/ui-review-kit/#index) or [browse the guides by task](https://github.com/chaeho95/ui-review-kit/blob/main/docs/README.md).
+
+<details>
+<summary>All guides on GitHub</summary>
 
 | Category          | Guides                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -116,10 +119,12 @@ Start with the [complete workflow](https://github.com/chaeho95/ui-review-kit/blo
 | Reference         | [Commands and options](https://github.com/chaeho95/ui-review-kit/blob/main/docs/cli.md), [Config file](https://github.com/chaeho95/ui-review-kit/blob/main/docs/configuration.md), [What the checks measure](https://github.com/chaeho95/ui-review-kit/blob/main/docs/checks.md), [Private data](https://github.com/chaeho95/ui-review-kit/blob/main/docs/privacy.md), [Troubleshooting](https://github.com/chaeho95/ui-review-kit/blob/main/docs/troubleshooting.md)                       |
 | Project           | [Upgrade notes](https://github.com/chaeho95/ui-review-kit/blob/main/docs/upgrading.md), [Development](https://github.com/chaeho95/ui-review-kit/blob/main/docs/development.md)                                                                                                                                                                                                                                                                                                              |
 
+</details>
+
 ## Limits
 
 - The checks run in Chromium. Test Firefox and Safari separately.
-- Both versions must run during a comparison. You can run the CLI without signing up or storing baseline screenshots.
+- Both versions must run during a comparison. The CLI sends no usage data. The browser still contacts the services your app uses.
 - Content that changes between captures, such as an animated image, can produce a diff on every run. Use `--mask` to cover it in screenshots. Layout checks still run.
 
 Review [what the report contains](https://github.com/chaeho95/ui-review-kit/blob/main/docs/privacy.md) before sharing screenshots and console messages. See [limits](https://github.com/chaeho95/ui-review-kit/blob/main/docs/checks.md#limits) for changes the default settings can miss.

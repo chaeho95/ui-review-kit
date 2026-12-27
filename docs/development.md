@@ -6,7 +6,7 @@ For a first comparison, [run two order pages](../README.md#try-the-order-summary
 
 ## Run the repository demo
 
-To see the results without building, open the [mobile comparison](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues), [accessibility review](https://chaeho95.github.io/ui-review-kit/audit/) or [role summary](https://chaeho95.github.io/ui-review-kit/roles/).
+To see the results without building, open the [mobile comparison](https://chaeho95.github.io/ui-review-kit/demo/#check=4&tab=issues), [accessibility review](https://chaeho95.github.io/ui-review-kit/audit/) or [role summary](https://chaeho95.github.io/ui-review-kit/roles/).
 
 Use Node.js 22 and pnpm 12.11.2. If you already have the source, open the repository root and skip the clone step.
 
@@ -28,9 +28,9 @@ pnpm run build
 pnpm run build:demo-report
 ```
 
-Open `.demo-pages/index.html`, `.demo-pages/audit/index.html` and `.demo-pages/roles/index.html`. If Finder hides the folder, run `open .demo-pages` from the repository root on macOS.
+Open `.demo-pages/index.html` for the guide. The reports are in `.demo-pages/demo/index.html`, `.demo-pages/audit/index.html` and `.demo-pages/roles/index.html`. If Finder hides the folder, run `open .demo-pages` from the repository root on macOS.
 
-The demo script starts both servers and stops them when it finishes. The comparison and the `scenario` command both exit with code 1 because the demo contains deliberate errors. The audit exits with code 0. The script checks the exit codes and report contents. When those checks pass, it exits with code 0 and leaves six HTML files, including one for each role.
+The demo script starts both servers and stops them when it finishes. The comparison and the `scenario` command both exit with code 1 because the demo contains deliberate errors. The audit exits with code 0. The script checks the exit codes and report contents. When those checks pass, it exits with code 0 and leaves the guide and six report files, including one for each role.
 
 ## Run two servers manually
 
@@ -95,7 +95,8 @@ pnpm run build:demo-report
 
 | Page                                                               | Command                                              | File in `.demo-pages/`                          |
 | ------------------------------------------------------------------ | ---------------------------------------------------- | ----------------------------------------------- |
-| [Comparison](https://chaeho95.github.io/ui-review-kit/)            | The comparison above, on `/` and `/pricing`          | `index.html`                                    |
+| [Guide](https://chaeho95.github.io/ui-review-kit/)                 | The README, guides and example sources               | `index.html`                                    |
+| [Comparison](https://chaeho95.github.io/ui-review-kit/demo/)       | The comparison above, on `/` and `/pricing`          | `demo/index.html`                               |
 | [Page review](https://chaeho95.github.io/ui-review-kit/audit/)     | `audit` on `/pricing` of the head build              | `audit/index.html`                              |
 | [Results by role](https://chaeho95.github.io/ui-review-kit/roles/) | `scenario` with `examples/demo-app/roles/roles.json` | `roles/index.html` and one report for each role |
 
@@ -109,7 +110,7 @@ node packages/cli/dist/index.js scenario examples/demo-app/roles/roles.json --ou
 
 The page `/workspace` of the demo app reads the role from a plain cookie, so the two state files next to the plan hold no secret. A real app must take the role from a session that the server checks.
 
-The Pages workflow publishes the pages from `main` when the viewer, the core package, the CLI, the demo app, the script or the workflow changes. It also runs on manual start. Pull requests and release events do not trigger it.
+Pages publishes the guide and reports from `main`. The build reads the Markdown files and examples directly. Edit those files to change the text and `scripts/guide.html` to change the layout. Existing report links with a `#check=` or `#tab=` fragment still open the comparison. It also runs on manual start. Pull requests and release events do not trigger it.
 
 ## Run the end-to-end tests
 

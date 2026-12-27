@@ -6,17 +6,17 @@ Open the `report.html` path printed in the terminal. If you didn't set `--out`, 
 
 Before you count differences, check that both screenshots show the page and account you expected. A login screen on both sides can pass every comparison.
 
-| Example                                                                        | What to look for                                                                    | What happens after the edit                        |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Order summary](../README.md#try-the-order-summary)                            | The $24.00 total sits outside the mobile viewport.                                  | Restart with `--fixed` and the check passes.       |
-| [Vite and Next.js](../examples/first-run/README.md)                            | The `main` element is 145px too wide.                                               | Restore `width: 100%` and the overflow disappears. |
-| [Mobile pricing](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues) | The banner extends 157px beyond the viewport. A badge and an API request also fail. | Resizing the banner clears only one layout issue.  |
+| Example                                                                             | What to look for                                                                    | What happens after the edit                        |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Order summary](../README.md#try-the-order-summary)                                 | The $24.00 total sits outside the mobile viewport.                                  | Restart with `--fixed` and the check passes.       |
+| [Vite and Next.js](../examples/first-run/README.md)                                 | The `main` element is 145px too wide.                                               | Restore `width: 100%` and the overflow disappears. |
+| [Mobile pricing](https://chaeho95.github.io/ui-review-kit/demo/#check=4&tab=issues) | The banner extends 157px beyond the viewport. A badge and an API request also fail. | Resizing the banner clears only one layout issue.  |
 
 Review [private data](privacy.md) before sharing the files.
 
 ## See what changed
 
-Open the [demo home page comparison](https://chaeho95.github.io/ui-review-kit/). The top row counts checks, failures and each kind of issue. The list on the left has one entry per route and viewport, and the panel on the right shows the selected check.
+Open the [demo home page comparison](https://chaeho95.github.io/ui-review-kit/demo/). The top row counts checks, failures and each kind of issue. The list on the left has one entry per route and viewport, and the panel on the right shows the selected check.
 
 ![The Visual tab tints the changed parts of the demo home page pink on a gray head screenshot and boxes each changed region.](assets/report-visual-overlay.png)
 
@@ -63,7 +63,7 @@ The shortcut list has a switch that turns single-key shortcuts off. Letter short
 
 ## Find the cause of a failed check
 
-In the [pricing demo](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues), select `Failed`, choose `/pricing` at `mobile`, then open `Issues`. The page extends to 532px on a 375px viewport. The `Layout` tab identifies two separate problems, the wide banner and a broken badge image. Fixing the banner still leaves the missing image and the failed request. [Try the CSS change locally](development.md#change-one-rule-and-check-again).
+In the [pricing demo](https://chaeho95.github.io/ui-review-kit/demo/#check=4&tab=issues), select `Failed`, choose `/pricing` at `mobile`, then open `Issues`. The page extends to 532px on a 375px viewport. The `Layout` tab identifies two separate problems, the wide banner and a broken badge image. Fixing the banner still leaves the missing image and the failed request. [Try the CSS change locally](development.md#change-one-rule-and-check-again).
 
 ![The Issues tab lists the wide banner, broken image, console messages and API status change for the mobile pricing page.](assets/report-regressions.png)
 
@@ -110,7 +110,7 @@ Inspect writes screenshots and an image index. Use `--out` to keep separate runs
 For the [order example](../README.md#check-the-fix), run this from the directory that contains both reports. Look at the second entry. Its `delta.layoutIssues` should be `-1`.
 
 ```bash
-pnpm dlx ui-review-kit@0.12.3 history .ui-review-kit/first/report.json .ui-review-kit/restored/report.json
+pnpm dlx ui-review-kit@0.12.4 history .ui-review-kit/first/report.json .ui-review-kit/restored/report.json
 ```
 
 Keep comparison reports in separate output directories. For example, if you ran the [banner exercise](development.md#change-one-rule-and-check-again), compare the files it created.

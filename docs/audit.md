@@ -32,7 +32,11 @@ node packages/cli/dist/index.js audit http://127.0.0.1:4174/pricing \
   --viewports desktop,mobile --out .ui-review-kit/demo-audit --json
 ```
 
-Open `.ui-review-kit/demo-audit/audit.html`. Look for the color contrast finding on `.eyebrow-badge`. The image that failed to load has a separate warning.
+Open `.ui-review-kit/demo-audit/audit.html`. Look for the color contrast finding on `.eyebrow-badge`. The same badge appears on desktop and mobile. The image that failed to load has a separate warning.
+
+The white text on the orange `#ea580c` badge has a contrast ratio of about 3.56:1. At 12px, it needs at least 4.5:1 under [WCAG 2.2, criterion 1.4.3](https://www.w3.org/TR/WCAG22/#contrast-minimum). Try changing the background to `#c2410c` in your local example and run the audit again. The ratio rises to about 5.18:1.
+
+The W3C link opens the standard. [Deque University](https://dequeuniversity.com/rules/axe/4.14/color-contrast) explains the check that axe-core ran. You can review the finding offline. Open either link to read more online.
 
 ![The page review of the demo pricing page shows the screenshot next to one color contrast violation, with the rule, its WCAG tags and the selector of the orange badge.](assets/audit-report.png)
 
@@ -48,7 +52,7 @@ An agent with an MCP connection can call [`audit_url`](mcp.md#choose-a-tool) for
 
 ## Navigate the offline report
 
-Press Tab to focus a screenshot and Page Down to scroll through a long page. Focus a rule and press Enter to expand its affected elements. The rule guide opens online in a new tab. Screenshots, findings and the checklist work offline. Press Space on a checklist item to mark it for the current session.
+Press Tab to focus a screenshot and Page Down to scroll through a long page. Focus a rule and press Enter to expand its affected elements. External links name their source and open in a new tab. Screenshots, findings and the checklist work offline. Press Space on a checklist item to mark it for the current session.
 
 ## Choose a page state
 

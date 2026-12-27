@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { buildGuide } from './build-guide.mjs';
 import { spawn } from 'node:child_process';
 import {
   cpSync,
@@ -234,7 +235,8 @@ async function main() {
     checkScenarioPages(scenario, rolePages, privatePaths);
 
     const pages = {
-      'index.html': report,
+      'index.html': buildGuide(),
+      'demo/index.html': report,
       'audit/index.html': audit,
       ...Object.fromEntries(
         Object.entries(rolePages).map(([file, html]) => [`roles/${file}`, html]),
