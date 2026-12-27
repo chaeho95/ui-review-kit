@@ -2,7 +2,7 @@
 
 # Get started
 
-Start with a page you can open without signing in. If you have no app yet, [try the order summary](../README.md#try-the-order-summary) or [copy a Vite or Next.js example](../examples/first-run/README.md). You can also [view a finished report](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues).
+Start with a page you can open without signing in. If you have no app yet, [try the order summary](../README.md#try-the-order-summary) or [copy a Vite or Next.js example](../examples/first-run/README.md). You can also [view a finished report](https://chaeho95.github.io/ui-review-kit/demo/#check=4&tab=issues).
 
 | What you want to check                                    | Command pattern after a pnpm install             | Where to look     |
 | --------------------------------------------------------- | ------------------------------------------------ | ----------------- |
@@ -122,7 +122,7 @@ Here, Chromium started and only the guide is missing. You can still compare page
 
 ## Read the result
 
-The [order example](../README.md#try-the-order-summary) has one new problem. The total is off screen because `main` is 145px wider than the viewport. In the [pricing demo](https://chaeho95.github.io/ui-review-kit/#check=4&tab=issues), several things break at once. The screenshot below shows the pricing demo.
+The [order example](../README.md#try-the-order-summary) has one new problem. The total is off screen because `main` is 145px wider than the viewport. In the [pricing demo](https://chaeho95.github.io/ui-review-kit/demo/#check=4&tab=issues), several things break at once. The screenshot below shows the pricing demo.
 
 In an interactive local terminal, a comparison normally opens `report.html` in its output folder. The default folder is `.ui-review-kit/`. The examples above set a different folder with `--out`. Add `--no-open` to keep the report closed. Check the screenshots and warnings first, even on exit 0. For example, a Vite app with no pricing route can show its home page at `/pricing` and return HTTP 200. Look for a heading, price or button that only appears on the page you meant to test.
 

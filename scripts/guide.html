@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>ui-review-kit / Guides and examples</title>
+    <script>
+      // Older links opened the report at the root of the site.
+      function openLegacyReport() {
+        if (!/^#(?:check|tab)=/.test(location.hash)) return;
+        const report =
+          location.protocol === 'file:'
+            ? 'https://chaeho95.github.io/ui-review-kit/demo/'
+            : './demo/';
+        location.replace(report + location.hash);
+      }
+      openLegacyReport();
+      window.addEventListener('hashchange', openLegacyReport);
+    </script>
+    <style>
+      :root {
+        --ink: #152d34;
+        --text: #243f48;
+        --teal: #00675f;
+        --shade: #eef7f5;
+        --line: #dae4e5;
+        --dim: #567078;
+        --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--text);
+        background: white;
+        font:
+          16px/1.67 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        overflow-wrap: anywhere;
+      }
+      a {
+        color: var(--teal);
+        text-underline-offset: 0.2em;
+        text-decoration-thickness: 1px;
+      }
+      a:hover {
+        color: #08344b;
+      }
+      button {
+        font: inherit;
+      }
+      a:focus-visible,
+      button:focus-visible,
+      pre:focus-visible,
+      div[tabindex]:focus-visible {
+        outline: 3px solid #dc7729;
+        outline-offset: 2px;
+      }
+      button {
+        cursor: pointer;
+      }
+      header {
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+      header > div,
+      .layout {
+        margin: auto;
+        max-width: 1510px;
+      }
+      header > div {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 66px;
+        padding: 12px 3.3%;
+      }
+      .brand {
+        font-size: 19px;
+        letter-spacing: -0.7px;
+        font-weight: 750;
+        color: var(--ink);
+        display: flex;
+        align-items: center;
+        gap: 0.7em;
+        text-decoration: none;
+      }
+      .brand svg {
+        width: 31px;
+        height: 31px;
+      }
+      .edition {
+        font: 700 12px var(--mono);
+        color: #00675f;
+        letter-spacing: 0.09em;
+        margin-top: -6px;
+      }
+      header span {
+        font-size: 14px;
+        color: var(--dim);
+        border-left: 1px solid var(--line);
+        padding-left: 15px;
+      }
+      .shortcuts {
+        display: flex;
+        margin-left: auto;
+        gap: 24px;
+        align-items: center;
+      }
+      .shortcuts a {
+        font-weight: 600;
+        letter-spacing: -0.1px;
+        font-size: 14px;
+        text-decoration: none;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 218px minmax(0, 1fr) 188px;
+        gap: clamp(25px, 4vw, 68px);
+        padding: 0 3.3%;
+      }
+      aside,
+      nav {
+        position: sticky;
+        top: 70px;
+        max-height: calc(100vh - 70px);
+        max-height: calc(100dvh - 70px);
+        overflow: auto;
+        scrollbar-width: thin;
+        padding: 32px 5px 50px;
+        align-self: start;
+      }
+      aside {
+        padding-top: 44px;
+      }
+      aside a,
+      nav a {
+        display: block;
+        padding: 6px 10px;
+        text-decoration: none;
+        font-size: 14px;
+        color: #405d68;
+        line-height: 1.38;
+        border-radius: 5px;
+      }
+      nav a:hover,
+      aside a:hover {
+        background: #f3f7f8;
+      }
+      nav a[aria-current] {
+        background: #e4f3ed;
+        color: #005b52;
+        font-weight: 670;
+      }
+      aside a {
+        padding: 6px 0;
+        font-size: 13px;
+      }
+      aside div {
+        border-left: 1px solid var(--line);
+        padding-left: 18px;
+      }
+      nav h2,
+      aside h2 {
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #49646d;
+        margin: 25px 10px 8px;
+      }
+      aside h2 {
+        margin: 0 0 8px;
+      }
+      article {
+        padding: 43px 0 100px;
+        outline: none;
+        scroll-margin-top: 73px;
+      }
+      main {
+        min-width: 0;
+      }
+      main p {
+        margin: 14px 0;
+      }
+      h1,
+      h2,
+      h3,
+      h4 {
+        color: var(--ink);
+        line-height: 1.24;
+        scroll-margin-top: 88px;
+        text-wrap: pretty;
+      }
+      h1 {
+        font-size: clamp(28px, 3.3vw, 44px);
+        letter-spacing: -0.045em;
+        margin: 13px 0 20px;
+      }
+      h1 + p {
+        font-size: 18px;
+        color: #354e58;
+        line-height: 1.56;
+      }
+      main h2 {
+        font-size: 25px;
+        letter-spacing: -0.032em;
+        margin: 44px 0 16px;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 10px;
+      }
+      main h3 {
+        font-size: 20px;
+        letter-spacing: -0.024em;
+        margin: 28px 0 12px;
+      }
+      h4 {
+        font-size: 17px;
+        margin: 25px 0 10px;
+      }
+      code,
+      kbd {
+        font: 0.89em/1.55 var(--mono);
+        background: #eff4f5;
+        color: #153946;
+        border-radius: 4px;
+        padding: 0.12em 0.28em;
+      }
+      main ul,
+      ol {
+        padding-left: 24px;
+      }
+      li {
+        margin: 6px 0;
+      }
+      li::marker {
+        color: var(--teal);
+        font-weight: bold;
+      }
+      img {
+        max-width: 100%;
+        height: auto;
+      }
+      main p img {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      blockquote {
+        margin: 1.3em 0;
+        border-left: 3px solid var(--teal);
+        padding: 1px 19px;
+        background: var(--shade);
+      }
+      .grid {
+        overflow: auto;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        margin: 16px 0 22px;
+      }
+      table {
+        border-collapse: collapse;
+        font-size: 14px;
+        text-align: left;
+        line-height: 1.55;
+        width: 100%;
+      }
+      th,
+      td {
+        padding: 11px 14px;
+        vertical-align: top;
+        min-width: 110px;
+      }
+      th {
+        background: #f1f6f6;
+        color: #264951;
+        font-weight: 650;
+      }
+      td {
+        border-top: 1px solid var(--line);
+      }
+      td:first-child {
+        font-weight: 540;
+      }
+      table p {
+        margin: 0;
+      }
+      td code {
+        overflow-wrap: anywhere;
+      }
+      td a {
+        font-weight: 530;
+      }
+      tbody tr:hover {
+        background: #f8fbfb;
+      }
+      pre {
+        white-space: pre;
+        max-width: 100%;
+        overflow: auto;
+        background: #142c35;
+        padding: 16px 18px;
+        margin: 16px 0;
+        border-radius: 8px;
+        color: #e0f8f0;
+        font-size: 14px;
+        line-height: 1.6;
+        tab-size: 2;
+      }
+      pre code {
+        color: inherit;
+        background: transparent;
+        padding: 0;
+        font-size: inherit;
+      }
+      pre .kw {
+        color: #91d7c2;
+      }
+      pre .dt {
+        color: #f1c988;
+      }
+      .snippet {
+        position: relative;
+        margin: 16px 0;
+      }
+      .snippet pre {
+        margin: 0;
+        padding-top: 8px;
+        border-radius: 0 0 8px 8px;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #142c35;
+        border-radius: 8px 8px 0 0;
+        color: #afd4ca;
+        font: 12px var(--mono);
+        padding: 10px 14px 0 18px;
+      }
+      .actions button {
+        border: 1px solid #54717b;
+        color: #fff;
+        border-radius: 5px;
+        background: transparent;
+        font-size: 12px;
+        padding: 5px 8px;
+      }
+      .actions button:hover {
+        background: #296153;
+      }
+      footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: 50px;
+        padding: 18px 0;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--dim);
+      }
+      .orders {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin: 20px 0;
+      }
+      figcaption {
+        font-size: 13px;
+        font-weight: 600;
+        color: #456062;
+        margin: 0 0 6px;
+      }
+      .crop {
+        aspect-ratio: 375/84;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .orders img {
+        display: block;
+        max-width: none;
+        width: 100%;
+        height: auto;
+      }
+      .orders > figure:first-child img {
+        width: 138.6667%;
+      }
+      nav p {
+        font-size: 13px;
+        color: var(--dim);
+      }
+      .menu {
+        display: none;
+        background: #f1f7f6;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        padding: 6px 10px;
+        color: var(--teal);
+        font-weight: 600;
+        font-size: 14px;
+      }
+      #overview h1 {
+        margin-bottom: 14px;
+      }
+      #overview h1 + p + p {
+        font-size: 14px;
+      }
+      #overview h2:first-of-type {
+        margin-top: 34px;
+      }
+      #overview .grid:first-of-type td:first-child {
+        width: 34%;
+      }
+      #overview .grid td:first-child {
+        color: #183e47;
+      }
+      article > p:first-child {
+        font-size: 13px;
+        color: var(--dim);
+        margin: 0 0 15px;
+      }
+      .skip {
+        position: fixed;
+        top: -100px;
+        left: 10px;
+        z-index: 90;
+        background: white;
+        padding: 12px;
+      }
+      .skip:focus {
+        top: 10px;
+      }
+      @media (max-width: 1130px) {
+        .layout {
+          grid-template-columns: 207px minmax(0, 1fr);
+          gap: 34px;
+        }
+        aside {
+          display: none;
+        }
+      }
+      @media (max-width: 790px) {
+        .layout {
+          display: block;
+          padding: 0 20px;
+        }
+        header > div {
+          padding: 0 14px;
+          min-height: 60px;
+        }
+        header span {
+          display: none;
+        }
+        body.enhanced .menu {
+          display: inline-block;
+          margin-left: auto;
+        }
+        nav {
+          position: static;
+          padding: 10px 0 20px;
+          max-height: none;
+        }
+        body.enhanced nav {
+          display: none;
+        }
+        body.enhanced.show nav {
+          display: block;
+          position: fixed;
+          z-index: 8;
+          inset: 60px 0 auto 0;
+          background: white;
+          padding: 16px 20px 32px;
+          box-shadow: 0 8px 22px #1e324722;
+        }
+        nav a {
+          padding: 10px;
+          font-size: 16px;
+        }
+        article {
+          padding: 28px 0 50px;
+        }
+        h1 + p {
+          font-size: 17px;
+        }
+        pre {
+          font-size: 13px;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+        }
+        th,
+        td {
+          padding: 9px;
+          min-width: 102px;
+        }
+        main h2 {
+          font-size: 23px;
+        }
+        h1 {
+          font-size: 31px;
+        }
+        .orders {
+          grid-template-columns: 1fr;
+        }
+        footer {
+          flex-wrap: wrap;
+        }
+      }
+      @media print {
+        nav,
+        header,
+        aside,
+        .actions,
+        .skip,
+        footer {
+          display: none;
+        }
+        .layout {
+          display: block;
+        }
+        body {
+          font-size: 10pt;
+        }
+        pre {
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+          background: white;
+          color: #1b3e4e;
+          border: 1px solid #ccd;
+        }
+        h1,
+        h2,
+        h3 {
+          break-after: avoid;
+        }
+        .grid {
+          overflow: visible;
+        }
+        td,
+        th {
+          min-width: 0;
+          font-size: 9pt;
+        }
+        article {
+          padding: 0;
+        }
+        tr,
+        pre {
+          break-inside: avoid;
+        }
+      }
+      nav section:first-child h2 {
+        margin-top: 10px;
+      }
+      main article + article {
+        border-top: 1px solid var(--line);
+      }
+      main article {
+        padding-bottom: 48px;
+      }
+      article :is(h1, h2, h3, h4)[tabindex='-1']:focus,
+      main[tabindex='-1']:focus {
+        outline: none;
+      }
+      aside a[aria-current] {
+        color: #005b52;
+        font-weight: 700;
+      }
+      #main {
+        scroll-margin-top: 72px;
+      }
+      #nav,
+      aside {
+        overscroll-behavior: contain;
+      }
+      @media (max-width: 790px) {
+        body.show {
+          overflow: hidden;
+        }
+        header > div {
+          gap: 10px;
+        }
+        .shortcuts {
+          display: flex;
+          margin-left: auto;
+          gap: 6px;
+        }
+        .shortcuts a {
+          font-size: 13px;
+          padding: 9px 3px;
+        }
+        .shortcuts a:not(:first-child) {
+          display: none;
+        }
+        body.enhanced .menu {
+          margin-left: 0;
+          min-height: 44px;
+        }
+        .brand {
+          font-size: 17px;
+          gap: 0.5em;
+        }
+        .brand svg {
+          width: 26px;
+          height: 26px;
+        }
+        body.enhanced.show nav {
+          max-height: calc(100vh - 60px);
+          max-height: calc(100dvh - 60px);
+          padding-bottom: calc(32px + env(safe-area-inset-bottom));
+        }
+        main article {
+          padding-bottom: 30px;
+        }
+      }
+      @media (max-width: 355px) {
+        header > div {
+          gap: 6px;
+          padding-inline: 8px;
+        }
+        .brand {
+          font-size: 16px;
+        }
+        .brand svg {
+          width: 22px;
+          height: 22px;
+        }
+      }
+      @media (max-width: 295px) {
+        .brand svg {
+          display: none;
+        }
+      }
+      @media print {
+        article + article {
+          break-before: page;
+        }
+        body.enhanced .menu {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <div>
+        <a href="#overview" class="brand"
+          ><svg aria-hidden="true" viewBox="0 0 32 32" fill="none">
+            <rect width="32" height="32" rx="8" fill="#00675f" />
+            <path d="M13 8H7v16h6M19 8h6v16h-6" stroke="white" stroke-width="2.2" />
+            <path d="m11 16 3.5 3.5L21 13" stroke="#a2f8bb" stroke-width="2.5" /></svg
+          >ui-review-kit</a
+        ><span>Documentation</span>
+        <div class="shortcuts">
+          <a class="report-link" href="https://chaeho95.github.io/ui-review-kit/demo/">Demo</a
+          ><a href="#frameworks">Vite &amp; Next.js</a><a href="#troubleshooting">Troubleshooting</a
+          ><a href="#cli">CLI</a>
+        </div>
+        <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+      </div>
+    </header>
+    <div class="layout">
+      <nav id="nav" aria-label="Guides">
+        <section>
+          <h2>Start here</h2>
+          <a data-doc="overview" href="#overview">Overview</a
+          ><a data-doc="index" href="#index">All guides</a
+          ><a data-doc="getting-started" href="#getting-started">Get started</a
+          ><a data-doc="frameworks" href="#frameworks">Vite &amp; Next.js</a
+          ><a data-doc="demo" href="#demo">Pricing demo</a>
+        </section>
+        <section>
+          <h2>Review a page</h2>
+          <a data-doc="compare" href="#compare">Compare versions</a
+          ><a data-doc="reports" href="#reports">Read reports</a
+          ><a data-doc="audit" href="#audit">Accessibility &amp; design</a
+          ><a data-doc="auth" href="#auth">Sign-in</a
+          ><a data-doc="scenarios" href="#scenarios">Roles &amp; interactions</a>
+        </section>
+        <section>
+          <h2>Automate</h2>
+          <a data-doc="ci" href="#ci">GitHub Actions</a
+          ><a data-doc="agents" href="#agents">AI agents</a
+          ><a data-doc="mcp" href="#mcp">MCP server</a
+          ><a data-doc="design-evidence" href="#design-evidence">Design tokens</a
+          ><a data-doc="skill" href="#skill">Agent instructions</a>
+        </section>
+        <section>
+          <h2>Reference</h2>
+          <a data-doc="cli" href="#cli">CLI reference</a
+          ><a data-doc="configuration" href="#configuration">Configuration</a
+          ><a data-doc="checks" href="#checks">Checks &amp; limits</a
+          ><a data-doc="privacy" href="#privacy">Private data</a
+          ><a data-doc="troubleshooting" href="#troubleshooting">Troubleshooting</a>
+        </section>
+        <section>
+          <h2>Project</h2>
+          <a data-doc="upgrading" href="#upgrading">Upgrade notes</a
+          ><a data-doc="development" href="#development">Development</a
+          ><a data-doc="source" href="#source">Example files</a>
+        </section>
+      </nav>
+      <main id="main" tabindex="-1"><!-- GUIDE_CONTENT --></main>
+      <aside aria-label="Sections"></aside>
+    </div>
+    <script>
+      const $ = (q) => document.querySelector(q);
+      const all = (q) => Array.from(document.querySelectorAll(q));
+      const docs = all('main article'),
+        nav = $('#nav'),
+        menu = $('.menu'),
+        side = $('aside');
+      const entries = new Map(all('#nav a[data-doc]').map((el) => [el.dataset.doc, el]));
+      if (location.protocol !== 'file:') $('.report-link').href = './demo/';
+      const sections = new Map();
+      for (const article of docs) {
+        const panel = document.createElement('div');
+        panel.dataset.for = article.id;
+        panel.hidden = true;
+        const title = document.createElement('h2');
+        title.textContent = 'In this guide';
+        panel.append(title);
+        for (const heading of article.querySelectorAll('h2[id]')) {
+          const link = document.createElement('a');
+          link.href = '#' + heading.id;
+          link.textContent = heading.textContent;
+          panel.append(link);
+        }
+        if (panel.childElementCount > 1) side.append(panel);
+        sections.set(article.id, panel);
+      }
+      const small = matchMedia('(max-width:790px)');
+      let active,
+        selected,
+        queued = false;
+      function reveal(pane, item, margin = 30) {
+        if (!item || !pane.clientHeight || !item.clientHeight) return;
+        const box = pane.getBoundingClientRect(),
+          here = item.getBoundingClientRect();
+        if (here.top < box.top + margin) pane.scrollTop += here.top - box.top - margin;
+        else if (here.bottom > box.bottom - margin)
+          pane.scrollTop += here.bottom - box.bottom + margin;
+      }
+      function toggle(open, restore = false) {
+        document.body.classList.toggle('show', open);
+        menu.setAttribute('aria-expanded', String(open));
+        menu.textContent = open ? 'Close' : 'Menu';
+        $('main').inert = open;
+        side.inert = open;
+        if (open) {
+          const current = entries.get(active) || nav.querySelector('a');
+          current.focus({ preventScroll: true });
+          reveal(nav, current);
+        } else if (restore) menu.focus({ preventScroll: true });
+      }
+      function update() {
+        if (!docs.length) return;
+        const line = $('header').getBoundingClientRect().bottom + 48;
+        const article = docs.findLast((a) => a.getBoundingClientRect().top <= line) || docs[0];
+        const id = article.id;
+        if (id !== active) {
+          for (const [key, t] of sections) t.hidden = key !== id;
+          if (active) entries.get(active).removeAttribute('aria-current');
+          active = id;
+          entries.get(id).setAttribute('aria-current', 'location');
+          if (!small.matches) reveal(nav, entries.get(id), 42);
+          side.scrollTop = 0;
+        }
+        if (side.clientHeight) {
+          const h = Array.from(article.querySelectorAll('h2[id]')).findLast(
+            (x) => x.getBoundingClientRect().top <= line,
+          );
+          const next = h
+            ? Array.from(sections.get(id).querySelectorAll('a')).find((x) => x.hash === '#' + h.id)
+            : null;
+          if (next !== selected) {
+            selected?.removeAttribute('aria-current');
+            selected = next;
+            selected?.setAttribute('aria-current', 'location');
+            if (selected) reveal(side, selected);
+          }
+        }
+      }
+      function requestUpdate() {
+        if (!queued) {
+          queued = true;
+          requestAnimationFrame(() => {
+            queued = false;
+            update();
+          });
+        }
+      }
+      menu.addEventListener('click', () => toggle(!document.body.classList.contains('show')));
+      small.addEventListener('change', () => {
+        const inNav = nav.contains(document.activeElement);
+        toggle(false, small.matches && inNav);
+        if (!small.matches) reveal(nav, entries.get(active));
+        requestUpdate();
+      });
+      document.addEventListener('keydown', (ev) => {
+        if (!document.body.classList.contains('show')) return;
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          toggle(false, true);
+          return;
+        }
+        if (ev.key === 'Tab') {
+          const last = nav.querySelector('section:last-child a:last-of-type');
+          if (ev.shiftKey && document.activeElement === menu) {
+            ev.preventDefault();
+            last.focus();
+          } else if (!ev.shiftKey && document.activeElement === last) {
+            ev.preventDefault();
+            menu.focus();
+          }
+        }
+      });
+      document.addEventListener('click', (ev) => {
+        const a = ev.target.closest('a[href^="#"]');
+        if (!a) {
+          if (
+            document.body.classList.contains('show') &&
+            !nav.contains(ev.target) &&
+            !menu.contains(ev.target)
+          )
+            toggle(false, true);
+          return;
+        }
+        const target = document.getElementById(a.hash.slice(1));
+        if (!target || ev.metaKey || ev.ctrlKey || ev.altKey || ev.shiftKey) return;
+        toggle(false);
+        if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        requestUpdate();
+      });
+      all('pre').forEach((block) => {
+        block.tabIndex = 0;
+        const frame = document.createElement('div'),
+          row = document.createElement('div'),
+          copy = document.createElement('button');
+        frame.className = 'snippet';
+        row.className = 'actions';
+        row.textContent = (block.className || 'text').toUpperCase();
+        copy.type = 'button';
+        copy.textContent = 'Copy';
+        copy.setAttribute('aria-live', 'polite');
+        copy.onclick = async () => {
+          const code = block.textContent;
+          let ok = false;
+          try {
+            await navigator.clipboard.writeText(code);
+            ok = true;
+          } catch {
+            const range = document.createRange();
+            range.selectNodeContents(block);
+            const sel = getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+            try {
+              ok = document.execCommand('copy');
+            } catch {}
+          }
+          copy.textContent = ok ? 'Copied' : 'Selected';
+          setTimeout(() => (copy.textContent = 'Copy'), 1700);
+        };
+        block.before(frame);
+        row.append(copy);
+        frame.append(row, block);
+      });
+      document.body.classList.add('enhanced');
+      window.addEventListener('hashchange', () => {
+        toggle(false);
+        requestUpdate();
+      });
+      window.addEventListener('scroll', requestUpdate, { passive: true });
+      window.addEventListener('resize', requestUpdate);
+      window.addEventListener('load', requestUpdate);
+      update();
+    </script>
+  </body>
+</html>

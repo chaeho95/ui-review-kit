@@ -26,6 +26,8 @@ The `v0.12` action follows patch releases on that line unless you override the C
 
 The [order summary](../README.md#try-the-order-summary) shows how a mobile check finds a total that falls off screen. [Vite and Next.js examples](../examples/first-run/README.md) let you reproduce the overflow, read the report and check the fix. The examples run from a source checkout.
 
+The [guide](https://chaeho95.github.io/ui-review-kit/) now opens at the site root. The [comparison report](https://chaeho95.github.io/ui-review-kit/demo/) has its own URL. In an audit, expand a color contrast finding to see the W3C criterion and the Deque University explanation.
+
 The expired-session test now waits for capture to start before showing the sign-in page. This change affects the test fixture only.
 
 ### What changed in 0.12.3
@@ -185,7 +187,7 @@ A user name and password in a `--base`, `--head` or inspect URL no longer appear
 
 A broken image whose address carries a changing query string, such as a signature or a cache key, no longer counts as a new layout issue on every comparison. The finding now [names the address without the query string](checks.md).
 
-A [live demo report](https://chaeho95.github.io/ui-review-kit/) shows the offline viewer in a browser. The build now fails when the viewer template exceeds 300 KiB, and the CLI source moved into smaller modules. Neither change affects commands, output or tool responses.
+A [live demo report](https://chaeho95.github.io/ui-review-kit/demo/) shows the offline viewer in a browser. The build now fails when the viewer template exceeds 300 KiB, and the CLI source moved into smaller modules. Neither change affects commands, output or tool responses.
 
 ## Changes in 0.8.0
 

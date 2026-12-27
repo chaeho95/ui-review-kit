@@ -9,7 +9,14 @@ on:
       - packages/viewer/**
       - packages/core/**
       - packages/cli/**
-      - examples/demo-app/**
+      - README.md
+      - SKILL.md
+      - docs/**
+      - examples/**
+      - scripts/build-guide.mjs
+      - scripts/guide.html
+      - package.json
+      - pnpm-lock.yaml
       - scripts/build-demo-report.mjs
       - .github/workflows/pages.yml
 
