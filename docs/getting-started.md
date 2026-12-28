@@ -19,7 +19,7 @@ Run one of these pairs of commands from your app's root directory. The first add
 ### pnpm
 
 ```bash
-pnpm add -D ui-review-kit@0.12.6
+pnpm add -D ui-review-kit@0.12.7
 pnpm dlx playwright@1.66.1 install chromium
 ```
 
@@ -28,13 +28,13 @@ pnpm dlx playwright@1.66.1 install chromium
 After installation, use `npx urk` wherever the examples use `pnpm exec urk`.
 
 ```bash
-npm install -D ui-review-kit@0.12.6
+npm install -D ui-review-kit@0.12.7
 npx playwright@1.66.1 install chromium
 ```
 
 ### Run once
 
-To leave your package files unchanged, follow the [one-time example](../README.md#compare-one-page). Install Chromium once for the required Playwright version. Run the CLI with `pnpm dlx ui-review-kit@0.12.6` or `npx ui-review-kit@0.12.6`. If the CLI requests another Chromium build, run the exact command it prints in the same environment.
+To leave your package files unchanged, follow the [one-time example](../README.md#compare-one-page). Install Chromium once for the required Playwright version. Run the CLI with `pnpm dlx ui-review-kit@0.12.7` or `npx ui-review-kit@0.12.7`. If the CLI requests another Chromium build, run the exact command it prints in the same environment.
 
 ### Before you run a check
 
