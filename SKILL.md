@@ -15,7 +15,7 @@ Follow this loop for every check.
 4. Report the evidence and any gaps. Edit the app only if the user requested a fix.
 5. After a fix, repeat the same check in a new output directory so you can compare both runs.
 
-This guide matches version 0.12.6. The [MCP guide](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md) covers client setup, the tools and desktop clients. [Design tokens and components](https://github.com/chaeho95/ui-review-kit/blob/main/docs/design-evidence.md) has the rules of the source helper and the policy format, and [Troubleshooting](https://github.com/chaeho95/ui-review-kit/blob/main/docs/troubleshooting.md) lists the causes of a failed run.
+This guide matches version 0.12.6. The [MCP guide](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md) explains how to connect Codex CLI, Claude Code or Antigravity CLI and when to use each tool. [Design tokens and components](https://github.com/chaeho95/ui-review-kit/blob/main/docs/design-evidence.md) has the rules of the source helper and the policy format, and [Troubleshooting](https://github.com/chaeho95/ui-review-kit/blob/main/docs/troubleshooting.md) lists the causes of a failed run.
 
 If the CLI or the browser does not start, run `pnpm exec urk doctor --json` and follow `checks[].fix`. When `doctor` reports a guide for another version, ask the user before you run `pnpm exec urk init --skill --force`, because it replaces local edits.
 

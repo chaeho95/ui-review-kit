@@ -18,6 +18,10 @@ pnpm run build:demo-report
 | `audit/index.html`     | Find `color-contrast` on `.eyebrow-badge`.   | The default audit reports a violation without failing the process. |
 | `roles/index.html`     | Compare guest, viewer and admin.             | A status mismatch can fail a check even if both screenshots match. |
 
+## Review the pricing page with an agent
+
+The report build stops both servers when it finishes. [Start them manually](../../docs/development.md#run-two-servers-manually), then use the [pricing prompt](../../docs/agents.md#ask-for-a-review) in [Codex CLI, Claude Code or Antigravity CLI](../../docs/mcp.md#connect-a-client). Check that the agent found both the 157px overflow and the failed request to `/api/plans`.
+
 ## Fix the banner
 
 Follow the [CSS exercise](../../docs/development.md#change-one-rule-and-check-again) with the two dev servers running. On a 375px viewport the banner starts 12px from the left edge. Its 520px width puts its right edge at 532px. After the edit, check `Layout` for the remaining broken image. The command still exits with code 1.

@@ -2,7 +2,7 @@
 
 # Review with an AI agent
 
-Give the agent a route, a screen size and the page detail you expect to see. It can call the [MCP server](mcp.md) or run the [CLI](getting-started.md#install) from a terminal. The [agent guide](#install-the-agent-guide) is optional.
+[Connect Codex CLI, Claude Code or Antigravity CLI](mcp.md#connect-a-client) over MCP or have the agent run the [CLI](getting-started.md#install). Give it a route, a screen size and a detail you expect to see. The [agent guide](#install-the-agent-guide) is optional.
 
 ## Ask for a review
 
@@ -32,7 +32,7 @@ The command copies `SKILL.md` and `scripts/design-evidence.mjs` to `.agents/skil
 
 Run [`pnpm exec urk doctor`](cli.md#set-up-a-project) to check the installed copy. A warning about a missing optional guide can give `doctor` exit code 1 even when Chromium starts.
 
-Antigravity CLI and the desktop app can read this [workspace skill](https://antigravity.google/docs/skills/). To use the MCP tools alone, skip this step.
+Antigravity CLI can read this [workspace skill](https://antigravity.google/docs/skills/). To use the MCP tools alone, skip this step.
 
 ## Review sign-in and role-specific screens
 
@@ -53,7 +53,7 @@ After a fix, keep the same route, viewport and sign-in state. Choose a new `out`
 
 > Recheck /pricing on mobile with the same account. Save the result in a new folder. Read both screenshots and report the overflow measurements, any capture warnings and both file paths.
 
-If a client cannot ask for approval, check for canceled tool calls before you troubleshoot Chromium. Codex can cancel calls in a noninteractive session. Antigravity CLI can report `SUCCESS` with an empty response and entries in `denied_actions`. Use an interactive session or your client's approved tool policy. The five check tools write files. `get_visual_diff` and `compare_history` only read saved evidence.
+If a client cannot ask for approval, check for canceled tool calls before you troubleshoot Chromium. Codex CLI can cancel calls in a noninteractive session. Antigravity CLI can report `SUCCESS` with an empty response and entries in `denied_actions`. Use an interactive session or your client's approved tool policy. The five check tools write files. `get_visual_diff` and `compare_history` only read saved evidence.
 
 ## Sections that moved
 

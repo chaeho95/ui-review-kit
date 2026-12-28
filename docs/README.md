@@ -27,12 +27,12 @@ Read the [single-page guide](https://chaeho95.github.io/ui-review-kit/) or open 
 
 ## Automate
 
-| Guide                                                    | What you find there                                                                           |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| [GitHub Actions and CI](ci.md)                           | Compare each pull request with its base branch and post the result as a comment               |
-| [Review with an AI agent](agents.md)                     | Write a prompt, install the guide for agents and check what the agent did                     |
-| [MCP server](mcp.md)                                     | Connect a client, choose a tool, see which clients ask before a call and share a saved report |
-| [Check design tokens and components](design-evidence.md) | Trace colors and controls to their source and check them against a policy                     |
+| Guide                                                    | What you find there                                                             |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [GitHub Actions and CI](ci.md)                           | Compare each pull request with its base branch and post the result as a comment |
+| [Review with an AI agent](agents.md)                     | Write a prompt, install the guide for agents and check what the agent did       |
+| [MCP server](mcp.md)                                     | Connect Codex CLI, Claude Code or Antigravity CLI and check tool permissions    |
+| [Check design tokens and components](design-evidence.md) | Trace colors and controls to their source and check them against a policy       |
 
 ## Reference
 

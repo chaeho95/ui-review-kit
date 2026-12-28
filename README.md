@@ -100,9 +100,11 @@ Start with the [complete workflow](https://github.com/chaeho95/ui-review-kit/blo
 
 ### AI agents
 
-[Connect a client](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md#connect-a-client) or use the CLI. Check [tool permissions](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md#approval-prompts) before allowing shell commands or interactions. For a review of two running builds, give the agent both URLs and a route.
+Connect [Codex CLI](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md#codex-cli), [Claude Code](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md#claude-code) or [Antigravity CLI](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md#antigravity-cli) over MCP. Check [tool permissions](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md#approval-prompts) before allowing shell commands or interactions.
 
-> Compare this route at mobile width. Check that both screenshots show the intended page. List the new issues, capture warnings and report path. Leave the app unchanged.
+With the [order summary](#try-the-order-summary) running, try this prompt.
+
+> Use `compare_urls` to compare http://127.0.0.1:4173 and http://127.0.0.1:4174 on `/` at mobile width. Check both screenshots. Can I see the $24.00 total on each page? Show the overflow in pixels, any capture warnings and the report path. Leave the app unchanged.
 
 ## Guides
 
