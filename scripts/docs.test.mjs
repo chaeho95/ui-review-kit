@@ -7,6 +7,7 @@ import test from 'node:test';
 const read = (file) => readFileSync(file, 'utf8');
 const {
   version,
+  homepage,
   readmeFilename,
   files: packageFiles,
 } = JSON.parse(read('packages/cli/package.json'));
@@ -118,6 +119,11 @@ for (const [index, { title, name, category }] of guides.entries()) {
 test('the CLI manifest names the README included in the npm package', () => {
   assert.equal(readmeFilename, 'README.md');
   assert.ok(packageFiles.includes(readmeFilename));
+});
+
+test('the npm homepage opens the same guide as the README', () => {
+  assert.equal(homepage, 'https://chaeho95.github.io/ui-review-kit/');
+  assert.ok(read('README.md').includes(`](${homepage})`));
 });
 
 test('the README is a summary that links to every guide', () => {
