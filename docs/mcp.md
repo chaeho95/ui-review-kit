@@ -25,6 +25,18 @@ For Claude Code, run `claude mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.1
 
 If you run `urk mcp` in a terminal by itself, it waits for a client on stdin. It reserves stdout for JSON-RPC and sends diagnostics to stderr.
 
+### Gemini CLI
+
+If you still use [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/), add the `ui-review-kit` entry above to `mcpServers` in your project's `.gemini/settings.json`. Keep any other settings in the file.
+
+Run `gemini mcp list` from the project root. Look for `ui-review-kit` with the status `Connected`. If the server is missing or disconnected, check which folder you opened. Gemini CLI skips local servers in untrusted folders. Once connected, start a new session and [request a screenshot](#see-a-screenshot).
+
+### Moving to Antigravity CLI
+
+The first time you run `agy`, it can [import your Gemini CLI settings](https://antigravity.google/docs/cli/gcli-migration/). Run `agy mcp list` to see what carried over. If `ui-review-kit` is already listed, check its command and arguments and skip registration.
+
+If the server is missing, add the `ui-review-kit` entry under `mcpServers` in `.agents/mcp_config.json` at the project root to keep it local to this project. The [`agy mcp add` command](https://antigravity.google/docs/mcp/) below changes your global settings. Open `/mcp` in Antigravity CLI to reload the configuration and check the server status.
+
 ### Use the version of your project
 
 Run `pnpm exec urk --version` at the project root and look for `v0.12.6`. For a client that reads `mcpServers`, run `pnpm exec urk init --mcp`. It prints the entry without changing your client settings. A local installation at `node_modules/ui-review-kit/dist/index.js` gives you absolute paths. If you see `dlx` instead, check the installation and the directory where you ran the command.
