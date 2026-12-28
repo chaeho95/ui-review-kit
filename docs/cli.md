@@ -29,7 +29,7 @@ pnpm exec urk init
 pnpm exec urk doctor
 ```
 
-`init` creates `ui-review-kit.config.json`, copies the [agent guide](agents.md#install-the-agent-guide) to `.agents/skills/ui-review-kit/` and prints an MCP client entry. Copy the entry into your client yourself. To run only selected steps, pass `--config`, `--skill` or `--mcp`. Existing files with different content are marked `skipped`. Review local edits before using `--force` to replace files. `init` skips symbolic links even with `--force`.
+`init` creates `ui-review-kit.config.json`, copies the [agent guide](agents.md#install-the-agent-guide) to `.agents/skills/ui-review-kit/` and prints an MCP client entry. To register the server, follow the [setup instructions for your CLI](mcp.md#connect-a-client). To run only selected steps, pass `--config`, `--skill` or `--mcp`. Existing files with different content are marked `skipped`. Review local edits before using `--force` to replace files. `init` skips symbolic links even with `--force`.
 
 The generated URLs point to ports 4173 and 4174. Replace them with your own running servers, or switch to a [Git comparison](configuration.md#compare-your-working-tree-with-a-branch). `doctor` checks Node.js, launches Chromium once and validates the config and guide. It doesn't start your app or test those URLs.
 

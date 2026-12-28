@@ -14,6 +14,8 @@ const {
 const files = [
   'README.md',
   'SKILL.md',
+  'examples/demo-app/README.md',
+  'examples/first-run/README.md',
   '.github/SECURITY.md',
   ...readdirSync('docs')
     .filter((name) => name.endsWith('.md'))
@@ -203,6 +205,24 @@ test('SKILL.md names the sign-in, theme and scenario inputs an agent needs', () 
     'urk init',
   ]) {
     assert.ok(guide.includes(term), 'SKILL.md does not mention ' + term);
+  }
+});
+
+test('each CLI setup link opens a registration command for the published version', () => {
+  const readme = read('README.md');
+  const guide = read('docs/mcp.md');
+  const clients = [
+    ['Codex CLI', 'codex'],
+    ['Claude Code', 'claude'],
+    ['Antigravity CLI', 'agy'],
+  ];
+  for (const [name, command] of clients) {
+    const id = name.toLowerCase().replaceAll(' ', '-');
+    assert.ok(readme.includes(`[${name}](${project}/blob/main/docs/mcp.md#${id})`), name);
+    const section = guide.split('### ' + name + '\n')[1]?.split(/^##+ /m)[0] ?? '';
+    const add = `${command} mcp add ui-review-kit -- pnpm dlx ui-review-kit@${version} mcp`;
+    assert.ok(section.split('\n').includes(add), name);
+    assert.match(section, new RegExp('^' + command + ' mcp (list|get ui-review-kit)$', 'm'));
   }
 });
 

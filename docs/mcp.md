@@ -6,9 +6,42 @@
 
 ## Connect a client
 
-Install [Chromium](getting-started.md#install) where the server runs. Choose one registration method. If you installed ui-review-kit in the app, use [that copy](#use-the-version-of-your-project). Otherwise, use the pinned command below.
+[Install Chromium](getting-started.md#install) where the server will run. Choose [Codex CLI](#codex-cli), [Claude Code](#claude-code) or [Antigravity CLI](#antigravity-cli). The commands below use pnpm to run ui-review-kit 0.12.6. If your app already has a local installation, you can [use the project's version](#use-the-version-of-your-project) instead.
 
-For clients that accept `mcpServers`, merge the `ui-review-kit` entry into your existing settings. Keep your other servers.
+Register the server once. If you already see `ui-review-kit` in your client's server list, check its command and arguments before changing anything.
+
+### Codex CLI
+
+By default, [Codex CLI](https://developers.openai.com/codex/mcp/) stores MCP servers in `~/.codex/config.toml`.
+
+```bash
+codex mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.12.6 mcp
+codex mcp list
+```
+
+Look for `ui-review-kit` in the list. Run `codex mcp get ui-review-kit` to inspect the saved command. Start a new session and [request a screenshot](#see-a-screenshot).
+
+### Claude Code
+
+Run these commands from your project root. By default, [Claude Code](https://code.claude.com/docs/en/mcp) keeps the entry private to you in this project.
+
+```bash
+claude mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.12.6 mcp
+claude mcp get ui-review-kit
+```
+
+Check the connection status, then [request a screenshot](#see-a-screenshot) in a new session.
+
+### Antigravity CLI
+
+[`agy mcp add`](https://antigravity.google/docs/mcp/) updates your global settings.
+
+```bash
+agy mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.12.6 mcp
+agy mcp list
+```
+
+For a project-only setup, skip the global command and add the following entry to `.agents/mcp_config.json` in the project root. Keep the other entries under `mcpServers`.
 
 ```json
 {
@@ -21,33 +54,13 @@ For clients that accept `mcpServers`, merge the `ui-review-kit` entry into your 
 }
 ```
 
-For Claude Code, run `claude mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.12.6 mcp`. For Codex, run `codex mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.12.6 mcp`. Restart the client and [request a screenshot](#see-a-screenshot).
-
-If you run `urk mcp` in a terminal by itself, it waits for a client on stdin. It reserves stdout for JSON-RPC and sends diagnostics to stderr.
-
-### Gemini CLI
-
-If you still use [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/), add the `ui-review-kit` entry above to `mcpServers` in your project's `.gemini/settings.json`. Keep any other settings in the file.
-
-Run `gemini mcp list` from the project root. Look for `ui-review-kit` with the status `Connected`. If the server is missing or disconnected, check which folder you opened. Gemini CLI skips local servers in untrusted folders. Once connected, start a new session and [request a screenshot](#see-a-screenshot).
-
-### Moving to Antigravity CLI
-
-The first time you run `agy`, it can [import your Gemini CLI settings](https://antigravity.google/docs/cli/gcli-migration/). Run `agy mcp list` to see what carried over. If `ui-review-kit` is already listed, check its command and arguments and skip registration.
-
-If the server is missing, add the `ui-review-kit` entry under `mcpServers` in `.agents/mcp_config.json` at the project root to keep it local to this project. The [`agy mcp add` command](https://antigravity.google/docs/mcp/) below changes your global settings. Open `/mcp` in Antigravity CLI to reload the configuration and check the server status.
+Open `/mcp` in Antigravity CLI to reload the configuration and check the connection. Then [request a screenshot](#see-a-screenshot).
 
 ### Use the version of your project
 
-Run `pnpm exec urk --version` at the project root and look for `v0.12.6`. For a client that reads `mcpServers`, run `pnpm exec urk init --mcp`. It prints the entry without changing your client settings. A local installation at `node_modules/ui-review-kit/dist/index.js` gives you absolute paths. If you see `dlx` instead, check the installation and the directory where you ran the command.
+Run `pnpm exec urk --version` at the project root. To see the local command and arguments, run `pnpm exec urk init --mcp`. It prints JSON and leaves your client settings unchanged. If it prints `dlx`, check that `node_modules/ui-review-kit/dist/index.js` exists in this directory.
 
-For a command-line client, run only the block for that client from the project root. The examples use a POSIX shell.
-
-```bash
-# Antigravity CLI
-agy mcp add ui-review-kit "$(node -p 'process.execPath')" "$(node -p "require('node:path').resolve('node_modules/ui-review-kit/dist/index.js')")" mcp
-agy mcp list
-```
+If the file exists, run only the block for your CLI from the project root in a POSIX shell. These commands register absolute paths.
 
 ```bash
 # Codex CLI
@@ -61,21 +74,13 @@ claude mcp add ui-review-kit -- "$(node -p 'process.execPath')" "$(node -p "requ
 claude mcp get ui-review-kit
 ```
 
-Check the command and arguments in Codex, the connection status in Claude Code or the enabled state in Antigravity CLI. Start a new session and ask the agent to run `inspect_url` against your local server. Ask for the route, viewport, capture warnings and screenshot path. This first check confirms the agent can reach Chromium and read the result.
+```bash
+# Antigravity CLI
+agy mcp add ui-review-kit -- "$(node -p 'process.execPath')" "$(node -p "require('node:path').resolve('node_modules/ui-review-kit/dist/index.js')")" mcp
+agy mcp list
+```
 
-### Connect a desktop client
-
-For a desktop client that launches outside the project, use absolute paths. Run `node -p "process.execPath"` and `node -p "require('node:path').resolve('node_modules/ui-review-kit/dist/index.js')"` in the project root. Use the first path as `command` and the second as the first argument, followed by `"mcp"`. Set an absolute `out` and pass the repository path as `cwd` to `compare_git_ref`. Check that the client lists the seven tools below.
-
-The table records macOS registration tests with ui-review-kit 0.7.18 and the first four tools listed below. The bundled Codex process in ChatGPT ran all seven tools with 0.12.0 outside the desktop UI. On 2026-12-25, Claude 20.3155.1, Antigravity 2.43.1 and ChatGPT 26.1218.51550 started 0.12.1 with the same registration. Claude also ran `compare_git_ref` and `run_scenario`. Check your own version with [one inspection](#see-a-screenshot).
-
-| Desktop client    | Version       | How to register the server                                            |
-| ----------------- | ------------- | --------------------------------------------------------------------- |
-| Claude            | 19.39161.7    | Add the server under `mcpServers` in `claude_desktop_config.json`.    |
-| Antigravity       | 2.42.0        | Run `agy mcp add`. The app reads the same configuration as the CLI.   |
-| ChatGPT for macOS | 26.1215.61830 | Run `codex mcp add`. The app reads the same configuration as the CLI. |
-
-Quit and reopen the client after you register or remove the server. Give the agent an absolute `out` for each run. An agent cannot see whether its client showed an approval prompt, so confirm the tool calls in the client yourself.
+Start a new session and [request a screenshot](#see-a-screenshot). Give the agent an absolute `out` path if the server starts in a different directory. If you run `urk mcp` by itself, it waits for a client on stdin. It reserves stdout for JSON-RPC and sends diagnostics to stderr.
 
 ## Choose a tool
 
@@ -191,26 +196,19 @@ The [shared report server](#share-a-read-only-report) has two tools, `get_review
 
 ## Approval prompts
 
-These macOS tests ran on 2026-12-25. Codex and Claude Code used ui-review-kit 0.12.0. The other clients used 0.12.1. "The five check tools" excludes `get_visual_diff` and `compare_history`. In the desktop UI, the tests covered only `compare_git_ref` and `run_scenario` for Antigravity and Claude, and only `compare_git_ref` for ChatGPT.
+These macOS tests ran on 2026-12-25 with ui-review-kit 0.12.0 for Codex CLI and Claude Code and 0.12.1 for Antigravity CLI. The five check tools are `inspect_url`, `compare_urls`, `compare_git_ref`, `audit_url` and `run_scenario`. The table covers only the calls tested in each mode.
 
 | Client                                                                                | Asked before                                                                              | Ran without asking                   |
 | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------ |
 | Codex CLI 0.180.0, `approval_policy = "on-request"`                                   | The five check tools                                                                      | `get_visual_diff`, `compare_history` |
-| Codex inside ChatGPT for macOS 26.1218.51550, same policy                             | The five check tools                                                                      | `get_visual_diff`, `compare_history` |
-| ChatGPT for macOS 26.1218.51550, permission `Ask for approval`                        | `compare_git_ref`                                                                         | None                                 |
 | Claude Code 2.1.357, permission mode `default`                                        | `inspect_url`, `compare_git_ref`, `run_scenario`, `get_visual_diff` and `compare_history` | None                                 |
 | Antigravity CLI 1.6.4, auto mode                                                      | The five check tools                                                                      | `get_visual_diff`, `compare_history` |
 | Antigravity CLI 1.6.4, default mode                                                   | `compare_git_ref`, `run_scenario`, `get_visual_diff` and `compare_history`                | None                                 |
-| Antigravity for macOS 2.43.1, auto mode                                               | `compare_git_ref`, `run_scenario`                                                         | None                                 |
-| Claude for macOS 20.3155.1, manual permission mode                                    | `compare_git_ref`, `run_scenario`                                                         | None                                 |
-| Claude for macOS 20.3155.1, automatic permission mode                                 | None                                                                                      | `compare_git_ref`, `run_scenario`    |
 | Codex CLI 0.180.0, `approval_policy = "never"`, `sandbox_mode = "danger-full-access"` | None                                                                                      | `compare_git_ref`, `run_scenario`    |
 
-Check your client's permissions before connecting. In the last two configurations, the client ran shell commands and scenario steps without asking.
+Check your client's permissions before connecting. In the last row, Codex CLI ran shell commands and scenario steps without asking.
 
-Codex shows the tool arguments. For `compare_git_ref`, review `serveCmd` and `baseSetupCmd` each time. For `run_scenario`, open the plan file and read the steps. An approval can persist across calls with different commands.
-
-In Antigravity CLI, press `ctrl+o` to see the arguments. The desktop versions of Antigravity, Claude and ChatGPT showed them alongside the prompt. To review each request, choose manual mode in Claude or `Ask for approval` in ChatGPT. Claude keeps your last choice for new chats.
+Codex CLI shows the tool arguments. In Antigravity CLI, press `ctrl+o` to see them. For `compare_git_ref`, review `serveCmd` and `baseSetupCmd` each time. For `run_scenario`, open the plan file and read the steps. An approval can persist across calls with different commands.
 
 If you refuse, the agent gets an error such as `user rejected MCP tool call`, and the check stays unverified. Antigravity CLI ends the turn and waits for your next message.
 

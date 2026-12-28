@@ -62,6 +62,12 @@ pnpm exec urk --out .ui-review-kit/wide
 
 **Expect `FAIL` and exit code `1`.** Open `.ui-review-kit/wide/report.html`. In `Issues`, find the horizontal overflow on the `<main>` element. Both examples have zero body margin, so a 520px element extends 145px beyond the 375px mobile viewport. Switch to `Visual` to see the extra width.
 
+### Ask an agent to read the report
+
+The temporary servers have already stopped. Open the temporary app folder in [Codex CLI, Claude Code or Antigravity CLI](../../docs/mcp.md#connect-a-client) and try this prompt. The agent only needs read access to the saved report.
+
+> Read `.ui-review-kit/wide/report.json`. Which route and element overflowed on mobile? Give the viewport width and the overflow in pixels. Leave the files unchanged.
+
 ## Verify the fix
 
 Change just that width back to `100%` and save the file.
