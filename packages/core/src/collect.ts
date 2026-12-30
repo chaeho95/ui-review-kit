@@ -84,6 +84,7 @@ export type CollectedPageData = {
   capturedUrl: string;
   screenshot: Buffer;
   layoutIssues: LayoutIssue[];
+  omittedOverflowPaths?: string[];
   consoleIssues: ConsoleMessage[];
   networkRequests: NetworkRequestSummary[];
   /** HTTP status of the main document at capture time. */
@@ -437,6 +438,7 @@ type Mask = { selector: string; locator: Locator };
 
 type PageState = {
   layoutIssues: LayoutIssue[];
+  omittedOverflowPaths?: string[];
   /** Content that the screenshot cannot show. */
   warnings: string[];
   maskRects: PixelRect[];
@@ -445,7 +447,12 @@ type PageState = {
 /** Reads the layout findings and the masked areas of the page as it is now. */
 async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
   // `clippedBelow` holds dialog findings that the report has no layout type for.
-  const { issues: layoutIssues, clippedBelow } = await page.evaluate(() => {
+  const {
+    issues: layoutIssues,
+    clippedBelow,
+    omitted,
+    truncated,
+  } = await page.evaluate(() => {
     const issues: LayoutIssue[] = [];
     const clippedBelow: string[] = [];
 
@@ -481,28 +488,43 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
       return elementPath === selector ? { selector } : { selector, elementPath };
     };
     const reported = new Set<Element>();
+    const omitted: string[] = [];
+    let truncated = false;
     if (scrollWidth > viewportWidth) {
-      const allElements = Array.from(document.querySelectorAll('body *'));
-      for (const element of allElements) {
+      // Keep one place per selector before filling the remaining slots with siblings.
+      // A long list of cards must not hide a different control later in the page.
+      const limit = 10;
+      const distinct = new Set<string>();
+      const candidates: { element: Element; rect: DOMRect; repeated: boolean }[] = [];
+      let found = 0;
+      for (const element of document.querySelectorAll('body *')) {
         const rect = element.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) {
+        if (rect.width <= 0 || rect.height <= 0 || rect.right <= viewportWidth + 1) continue;
+        if (++found > limit) truncated = true;
+        if (distinct.size === limit) break;
+        const selector = buildSelector(element);
+        const repeated = distinct.has(selector);
+        if (repeated && found > limit) continue;
+        distinct.add(selector);
+        candidates.push({ element, rect, repeated });
+      }
+      let remaining = limit - distinct.size;
+      for (const { element, rect, repeated } of candidates) {
+        const key = identity(element);
+        if (repeated && remaining-- <= 0) {
+          omitted.push(key.elementPath ?? key.selector);
           continue;
         }
-        if (rect.right > viewportWidth + 1) {
-          reported.add(element);
-          issues.push({
-            type: 'horizontal-overflow',
-            ...identity(element),
-            overflow: {
-              left: rect.left < -1 ? -Math.round(rect.left) : 0,
-              right: Math.round(rect.right) - viewportWidth,
-            },
-            detail: `Element right edge (${Math.round(rect.right)}px) exceeds viewport width (${viewportWidth}px; scrollWidth=${scrollWidth}px)`,
-          });
-          if (reported.size >= 10) {
-            break;
-          }
-        }
+        reported.add(element);
+        issues.push({
+          type: 'horizontal-overflow',
+          ...key,
+          overflow: {
+            left: rect.left < -1 ? -Math.round(rect.left) : 0,
+            right: Math.round(rect.right) - viewportWidth,
+          },
+          detail: `Element right edge (${Math.round(rect.right)}px) exceeds viewport width (${viewportWidth}px; scrollWidth=${scrollWidth}px)`,
+        });
       }
 
       if (reported.size === 0) {
@@ -624,7 +646,7 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
       }
     }
 
-    return { issues, clippedBelow };
+    return { issues, clippedBelow, omitted, truncated };
   });
 
   const warnings = await page
@@ -670,6 +692,10 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
     })
     .catch((): string[] => []);
   warnings.push(...clippedBelow);
+  if (truncated)
+    warnings.push(
+      'Only 10 overflowing elements are shown. Check the page for additional overflow.',
+    );
 
   const maskRects: PixelRect[] = [];
   if (masks.length > 0) {
@@ -704,7 +730,12 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
     }
   }
 
-  return { layoutIssues, warnings, maskRects };
+  return {
+    layoutIssues,
+    warnings,
+    maskRects,
+    ...(omitted.length ? { omittedOverflowPaths: omitted } : {}),
+  };
 }
 
 /** Runs in the page. The result is a time like that of `Date.now()`, or NaN without an entry. */
@@ -1113,6 +1144,7 @@ export async function collectPageSnapshot(
       capturedUrl: compared.url,
       screenshot: compared.screenshot,
       layoutIssues: state.layoutIssues,
+      ...(state.omittedOverflowPaths ? { omittedOverflowPaths: state.omittedOverflowPaths } : {}),
       consoleIssues: compared.consoleIssues,
       networkRequests,
       ...(shownStatus !== undefined ? { documentStatus: shownStatus } : {}),

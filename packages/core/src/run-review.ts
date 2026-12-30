@@ -9,6 +9,7 @@ import {
   splitUrlCredentials,
   validateTargetUrl,
   type CollectPageOptions,
+  type CollectedPageData,
 } from './collect.js';
 import { DEFAULT_CONCURRENCY, mapWithConcurrency } from './concurrency.js';
 import { discoverRoutes } from './crawl.js';
@@ -62,6 +63,17 @@ type ReviewTask = {
   routeBaseUrl: string;
   routeHeadUrl: string;
 };
+
+// A sibling displaced by the reporting limit did not appear or disappear on the page.
+function comparableLayout(side: CollectedPageData, other: CollectedPageData) {
+  const omitted = other.omittedOverflowPaths;
+  if (!omitted) return side.layoutIssues;
+  return side.layoutIssues.filter(
+    (issue) =>
+      issue.type !== 'horizontal-overflow' ||
+      !omitted.includes(issue.elementPath ?? issue.selector),
+  );
+}
 
 export async function runReview(options: RunReviewOptions): Promise<ReviewReport> {
   const validatedBaseUrl = validateTargetUrl(options.baseUrl, 'base');
@@ -175,8 +187,8 @@ export async function runReview(options: RunReviewOptions): Promise<ReviewReport
         head: addressRemover(headSite, headSnapshot.capturedUrl),
       };
       const { newLayoutIssues, existingLayoutIssues, overflowChanges } = diffLayoutIssues(
-        baseSnapshot.layoutIssues,
-        headSnapshot.layoutIssues,
+        comparableLayout(baseSnapshot, headSnapshot),
+        comparableLayout(headSnapshot, baseSnapshot),
         own,
       );
       const { newConsoleIssues, existingConsoleIssues } = diffConsoleIssues(

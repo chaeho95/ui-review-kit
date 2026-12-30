@@ -183,6 +183,14 @@ let answerPartner;
 function startServer(variant) {
   const server = createServer((request, response) => {
     const pathname = (request.url ?? '/').split('?')[0];
+    if (pathname === '/many-cards' || pathname === '/fewer-cards') {
+      const showTotal = (variant === 'head') === (pathname === '/many-cards');
+      const card = '<div class="card" style="width:380px;height:1px"></div>';
+      const total = '<aside id="total" style="width:520px;height:1px"></aside>';
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.end('<body style="margin:0">' + card.repeat(10) + (showTotal ? total : ''));
+      return;
+    }
     if (pathname === '/overflow-growth' || pathname === '/renamed') {
       const changed = variant === 'head';
       const width = changed && pathname === '/overflow-growth' ? 520 : 380;
@@ -514,6 +522,30 @@ test('captures pages in a stable and complete state', { concurrency }, async (t)
     assert.match(growth.newLayoutIssues[0].detail, /5px.*145px/);
     assert.equal(renamed.newLayoutIssues.length, 0);
     assert.equal(renamed.screenshots.diffPixels, 0);
+  });
+
+  part('a repeated card cannot hide a different overflowing element', async () => {
+    const { results } = await runReview({
+      baseUrl: origin,
+      headUrl: headOrigin,
+      viewports: [{ name: 'mobile', width: 375, height: 812 }],
+      routes: ['/many-cards', '/fewer-cards'],
+    });
+    const [added, removed] = results;
+    assert.deepEqual(
+      added.newLayoutIssues.map((issue) => issue.selector),
+      ['aside#total'],
+    );
+    assert.equal(added.existingLayoutIssues.length, 9);
+    assert.deepEqual(removed.newLayoutIssues, []);
+    for (const result of results) {
+      assert.ok(result.captureWarnings.some((warning) => warning.includes('10 overflowing')));
+      assert.ok(
+        !result.overflowChanges.some(
+          (change) => change.base?.selector === 'div.card' && change.status === 'resolved',
+        ),
+      );
+    }
   });
 
   part('expected screen before and after each capture', async (browser) => {
