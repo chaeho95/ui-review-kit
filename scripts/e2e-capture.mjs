@@ -958,6 +958,48 @@ test('captures pages in a stable and complete state', { concurrency }, async (t)
     }
   });
 
+  part('a delayed frame after a video seek', async (browser) => {
+    // Simulate a compositor that reports the last playing frame before the rewound frame.
+    // Observe the first screenshot directly. A later repeat must not hide an early capture.
+    const delayed = {
+      newContext: async (options) => {
+        const context = await browser.newContext(options);
+        await context.addInitScript(() => {
+          const pause = globalThis.HTMLVideoElement.prototype.pause;
+          globalThis.HTMLVideoElement.prototype.pause = function () {
+            pause.call(this);
+            globalThis.requestAnimationFrame(() => {
+              globalThis.pausedBeforeSeek = !this.seeking && this.currentTime > 0;
+            });
+          };
+          let previous = true;
+          globalThis.HTMLVideoElement.prototype.requestVideoFrameCallback = function (callback) {
+            return setTimeout(() => {
+              const mediaTime = previous ? 0.5 : 0;
+              previous = false;
+              if (mediaTime === 0) globalThis.firstFrameReady = true;
+              callback(performance.now(), { mediaTime });
+            }, 60);
+          };
+          globalThis.HTMLVideoElement.prototype.cancelVideoFrameCallback = (id) => clearTimeout(id);
+        });
+        return context;
+      },
+    };
+    let ready = false;
+    let paused = false;
+    const observed = beforeCaptures(delayed, async (page, count) => {
+      if (count !== 1) return;
+      [ready, paused] = await page.evaluate(() => [
+        globalThis.firstFrameReady === true,
+        globalThis.pausedBeforeSeek === true,
+      ]);
+    });
+    await collectPageSnapshot(observed, `${origin}/video`, viewport, 15000);
+    assert.equal(ready, true, 'the first screenshot must wait for the rewound video frame');
+    assert.equal(paused, true, 'the last playing frame must settle before the seek');
+  });
+
   part('a paused video, color schemes and content that appears on scroll', async (browser) => {
     // A playing video is paused on its first frame (red), whenever the capture happens.
     const videoSnapshot = await collectPageSnapshot(browser, `${origin}/video`, viewport, 15000);

@@ -336,21 +336,72 @@ async function settleMedia(page: Page, timeoutMs: number): Promise<void> {
         await Promise.race([document.fonts.ready, deadline]);
       }
 
-      // A playing video shows a different frame in every capture. Each one is paused on its
-      // first frame.
-      const videos = Array.from(document.querySelectorAll('video'));
-      const rewound = videos.map((video) => {
-        video.pause();
-        if (video.readyState === 0 || video.currentTime === 0) {
-          return Promise.resolve();
-        }
-        const seeked = new Promise<void>((resolve) => {
-          video.addEventListener('seeked', () => resolve(), { once: true });
+      // A seek can finish while Chromium still paints the frame from before the pause.
+      // Listen before rewinding so a fast first frame cannot race the seeked event.
+      const afterPaint = () =>
+        new Promise<void>((resolve) => {
+          let frame = requestAnimationFrame(() => {
+            frame = requestAnimationFrame(done);
+          });
+          const timer = setTimeout(done, Math.min(250, settleTimeoutMs));
+          function done() {
+            clearTimeout(timer);
+            cancelAnimationFrame(frame);
+            resolve();
+          }
         });
-        video.currentTime = 0;
-        return seeked;
-      });
-      await Promise.race([Promise.all(rewound), deadline]);
+      const videos = Array.from(document.querySelectorAll('video'));
+      await Promise.all(
+        videos.map(async (video) => {
+          const playing = !video.paused;
+          video.pause();
+          if (video.readyState === 0 || (video.currentTime === 0 && !video.seeking)) return;
+
+          const target = video.seekable.length ? video.seekable.start(0) : 0;
+          const observe =
+            typeof video.requestVideoFrameCallback === 'function' &&
+            typeof video.cancelVideoFrameCallback === 'function' &&
+            video.getClientRects().length > 0;
+          // A frame already queued for playback can otherwise overwrite the seek.
+          if (playing && observe) await afterPaint();
+          await new Promise<void>((resolve) => {
+            let sought = false;
+            let presented = !observe;
+            let callback: number | undefined;
+            let paint: number | undefined;
+            let timer = setTimeout(finish, settleTimeoutMs);
+            function finish() {
+              clearTimeout(timer);
+              video.removeEventListener('seeked', onSeek);
+              video.removeEventListener('error', finish);
+              if (callback !== undefined) video.cancelVideoFrameCallback(callback);
+              if (paint !== undefined) cancelAnimationFrame(paint);
+              resolve();
+            }
+            function onSeek() {
+              sought = true;
+              if (!observe) return finish();
+              // Hidden or suspended videos may never submit another frame.
+              clearTimeout(timer);
+              timer = setTimeout(finish, Math.min(250, settleTimeoutMs));
+              if (presented) paint = requestAnimationFrame(finish);
+            }
+            const onFrame: VideoFrameRequestCallback = (_, frame) => {
+              if (Math.abs(frame.mediaTime - target) > 0.001) {
+                callback = video.requestVideoFrameCallback(onFrame);
+                return;
+              }
+              callback = undefined;
+              presented = true;
+              if (sought) paint = requestAnimationFrame(finish);
+            };
+            video.addEventListener('seeked', onSeek, { once: true });
+            video.addEventListener('error', finish, { once: true });
+            if (observe) callback = video.requestVideoFrameCallback(onFrame);
+            if (!video.seeking || video.currentTime !== target) video.currentTime = target;
+          });
+        }),
+      );
 
       // Lazy images below the fold never start loading on their own in a full-page capture.
       const images = Array.from(document.querySelectorAll('img'));
