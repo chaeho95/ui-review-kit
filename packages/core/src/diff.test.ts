@@ -410,6 +410,22 @@ describe('layout deduplication', () => {
     expect(diff.newLayoutIssues).toEqual([card(2, 2)]);
   });
 
+  it('allows for the rounding of one pixel on each edge', () => {
+    const spill = (left: number, right: number): LayoutIssue => ({
+      ...overflow(400),
+      overflow: { left, right },
+    });
+    for (const after of [spill(3, 26), spill(4, 25), spill(3, 24)]) {
+      const diff = diffLayoutIssues([spill(3, 25)], [after]);
+      expect(diff.newLayoutIssues).toEqual([]);
+      expect(diff.overflowChanges).toMatchObject([{ status: 'unchanged' }]);
+    }
+    const grown = diffLayoutIssues([spill(3, 25)], [spill(4, 27)]);
+    expect(grown.newLayoutIssues[0]?.detail).toMatch(
+      /Overflow increased on the right from 25px to 27px\.$/,
+    );
+  });
+
   it('records reduced and removed overflow without inventing a measurement for a missing element', () => {
     const base = overflow(520);
     expect(diffLayoutIssues([base], [overflow(380)]).overflowChanges).toMatchObject([
