@@ -18,6 +18,7 @@ import {
   diffConsoleIssues,
   diffLayoutIssues,
   diffNetworkRequests,
+  matchOverflows,
   mergeCaptureWarnings,
 } from './diff.js';
 import { addressRemover } from './own-address.js';
@@ -66,38 +67,29 @@ type ReviewTask = {
 
 // The ten-element samples can shift after a fix. Pair a displaced element with
 // its actual measurement on the other build, without adding unchanged rows.
-function comparableLayout(base: CollectedPageData, head: CollectedPageData) {
-  const align = (
-    extra: LayoutIssue[] | undefined,
-    sample: LayoutIssue[],
-    opposite: LayoutIssue[],
-  ) => {
-    if (!extra?.length) return [sample, opposite] as const;
-    const key = (issue: LayoutIssue) => issue.elementPath ?? issue.selector;
-    const visible = new Map(
-      opposite
-        .filter((issue) => issue.type === 'horizontal-overflow')
-        .map((issue) => [key(issue), issue]),
-    );
-    const keep = [...sample];
-    const skip = new Set<LayoutIssue>();
-    for (const issue of extra) {
-      const match = visible.get(key(issue));
-      if (!match) continue;
-      if (
-        issue.overflow?.left === match.overflow?.left &&
-        issue.overflow?.right === match.overflow?.right
-      ) {
-        skip.add(match);
-      } else {
-        keep.push(issue);
-      }
+function comparableLayout(
+  base: CollectedPageData,
+  head: CollectedPageData,
+): [LayoutIssue[], LayoutIssue[]] {
+  const omittedBase = new Set(base.omittedOverflows);
+  const omittedHead = new Set(head.omittedOverflows);
+  const before = new Set(base.layoutIssues);
+  const after = new Set(head.layoutIssues);
+  const pairs = matchOverflows([...before, ...omittedBase], [...after, ...omittedHead]);
+  for (const [headIssue, baseIssue] of pairs) {
+    if (omittedHead.has(headIssue) === omittedBase.has(baseIssue)) continue;
+    if (
+      baseIssue.overflow?.left === headIssue.overflow?.left &&
+      baseIssue.overflow?.right === headIssue.overflow?.right
+    ) {
+      before.delete(baseIssue);
+      after.delete(headIssue);
+    } else {
+      before.add(baseIssue);
+      after.add(headIssue);
     }
-    return [keep, opposite.filter((issue) => !skip.has(issue))] as const;
-  };
-  const [left, right] = align(base.omittedOverflows, base.layoutIssues, head.layoutIssues);
-  const [after, before] = align(head.omittedOverflows, right, left);
-  return [before, after] as const;
+  }
+  return [[...before], [...after]];
 }
 
 export async function runReview(options: RunReviewOptions): Promise<ReviewReport> {

@@ -49,9 +49,43 @@ export function normalizeConsoleFingerprint(
 function layoutKey(issue: LayoutIssue, removeAddress: (text: string) => string): string {
   return JSON.stringify([
     issue.type,
-    issue.type === 'horizontal-overflow' ? (issue.elementPath ?? issue.selector) : issue.selector,
+    issue.type === 'horizontal-overflow' ? elementKey(issue) : issue.selector,
     issue.type === 'broken-image' ? removeAddress(issue.detail) : null,
   ]);
+}
+
+const elementKey = (issue: LayoutIssue) => issue.elementPath ?? issue.selector;
+
+/**
+ * Finds the base finding of the same element for each overflow on head. An inserted sibling moves
+ * the position of every element after it, so the place among equal selectors decides first. It only
+ * counts when both pages have the same number of these elements. The position decides the rest.
+ */
+export function matchOverflows(
+  base: LayoutIssue[],
+  head: LayoutIssue[],
+): Map<LayoutIssue, LayoutIssue> {
+  const place = ({ selector, occurrence }: LayoutIssue) =>
+    occurrence && JSON.stringify([selector, occurrence.index, occurrence.count]);
+  const pairs = new Map<LayoutIssue, LayoutIssue>();
+  const paired = new Set<LayoutIssue>();
+  for (const key of [place, elementKey]) {
+    const byKey = new Map<string, LayoutIssue>();
+    for (const issue of base) {
+      const value = key(issue);
+      if (issue.type === 'horizontal-overflow' && value !== undefined && !paired.has(issue))
+        byKey.set(value, issue);
+    }
+    for (const issue of head) {
+      if (issue.type !== 'horizontal-overflow' || pairs.has(issue)) continue;
+      const value = key(issue);
+      const match = value === undefined ? undefined : byKey.get(value);
+      if (!match || paired.has(match)) continue;
+      pairs.set(issue, match);
+      paired.add(match);
+    }
+  }
+  return pairs;
 }
 
 function overflowEdges(issue: LayoutIssue) {
@@ -86,7 +120,10 @@ function compareOverflow(
   const change: OverflowChange = {
     base: before,
     head: after,
-    match: before.elementPath || after.elementPath ? 'elementPath' : 'selector',
+    match:
+      (before.elementPath || after.elementPath) && elementKey(base) === elementKey(head)
+        ? 'elementPath'
+        : 'selector',
     status: 'uncertain',
   };
   const changes: string[] = [];
@@ -124,19 +161,19 @@ export function diffLayoutIssues(
   overflowChanges: OverflowChange[];
 } {
   const baseByKey = new Map(baseIssues.map((issue) => [layoutKey(issue, own.base), issue]));
-  const seenHeadKeys = new Set<string>();
+  const headByKey = new Map<string, LayoutIssue>();
+  for (const issue of headIssues) {
+    const key = layoutKey(issue, own.head);
+    if (!headByKey.has(key)) headByKey.set(key, issue);
+  }
+  const overflowPairs = matchOverflows([...baseByKey.values()], [...headByKey.values()]);
   const newLayoutIssues: LayoutIssue[] = [];
   const existingLayoutIssues: LayoutIssue[] = [];
   const overflowChanges: OverflowChange[] = [];
 
-  for (const issue of headIssues) {
-    const key = layoutKey(issue, own.head);
-    if (seenHeadKeys.has(key)) {
-      continue;
-    }
-    seenHeadKeys.add(key);
-
-    const previous = baseByKey.get(key);
+  for (const [key, issue] of headByKey) {
+    const previous =
+      issue.type === 'horizontal-overflow' ? overflowPairs.get(issue) : baseByKey.get(key);
     if (!previous) {
       newLayoutIssues.push(issue);
       if (issue.type === 'horizontal-overflow')
@@ -154,8 +191,9 @@ export function diffLayoutIssues(
     else existingLayoutIssues.push(issue);
   }
 
-  for (const [key, issue] of baseByKey) {
-    if (issue.type === 'horizontal-overflow' && !seenHeadKeys.has(key))
+  const pairedBase = new Set(overflowPairs.values());
+  for (const issue of baseByKey.values()) {
+    if (issue.type === 'horizontal-overflow' && !pairedBase.has(issue))
       overflowChanges.push({ status: 'resolved', match: 'none', base: observation(issue) });
   }
 

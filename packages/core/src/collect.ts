@@ -486,6 +486,22 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
       }
       return positions.get(element) ?? 1;
     };
+    // An inserted sibling changes the position of the elements after it, but not their place
+    // among the elements with the same selector.
+    let places: Map<Element, number> | undefined;
+    const totals = new Map<string, number>();
+    const occurrence = (element: Element, selector: string) => {
+      if (!places) {
+        places = new Map();
+        for (const other of document.querySelectorAll('body, body *')) {
+          const name = buildSelector(other);
+          const index = (totals.get(name) ?? 0) + 1;
+          places.set(other, index);
+          totals.set(name, index);
+        }
+      }
+      return { index: places.get(element) ?? 1, count: totals.get(selector) ?? 1 };
+    };
     const identity = (element: Element) => {
       const selector = buildSelector(element);
       const path: string[] = [];
@@ -497,7 +513,11 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
         path.push(`${node.localName}:${position(node)}`);
       }
       const elementPath = path.reverse().join('>');
-      return elementPath === selector ? { selector } : { selector, elementPath };
+      return {
+        selector,
+        ...(elementPath === selector ? {} : { elementPath }),
+        ...(element.id ? {} : { occurrence: occurrence(element, selector) }),
+      };
     };
     const reported = new Set<Element>();
     const omitted = new Map<Element, LayoutIssue>();

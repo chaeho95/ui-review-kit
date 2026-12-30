@@ -366,6 +366,50 @@ describe('layout deduplication', () => {
     ]);
   });
 
+  it('follows an element whose position moved after a sibling was inserted', () => {
+    const card = (edge: number, position: number, index: number, count: number) => ({
+      ...overflow(edge, 'div.card'),
+      elementPath: `div:${position}`,
+      occurrence: { index, count },
+    });
+    const moved = diffLayoutIssues([card(400, 1, 1, 1)], [card(400, 2, 1, 1)]);
+    expect(moved.newLayoutIssues).toEqual([]);
+    expect(moved.overflowChanges).toMatchObject([{ status: 'unchanged', match: 'selector' }]);
+
+    // Matching by position would compare the second card with the first one.
+    const list = diffLayoutIssues(
+      [card(400, 1, 1, 2), card(500, 2, 2, 2)],
+      [card(400, 2, 1, 2), card(500, 3, 2, 2)],
+    );
+    expect(list.newLayoutIssues).toEqual([]);
+    expect(list.overflowChanges.map((change) => change.status)).toEqual(['unchanged', 'unchanged']);
+
+    const grown = diffLayoutIssues([card(380, 1, 1, 1)], [card(520, 2, 1, 1)]);
+    expect(grown.newLayoutIssues[0]?.detail).toContain('5px to 145px');
+  });
+
+  it('reports a second card that starts to overflow while the first one is fixed', () => {
+    const card = (index: number) => ({
+      ...overflow(400, 'div.card'),
+      elementPath: `div:${index}`,
+      occurrence: { index, count: 2 },
+    });
+    const diff = diffLayoutIssues([card(1)], [card(2)]);
+    expect(diff.newLayoutIssues).toEqual([card(2)]);
+    expect(diff.overflowChanges.map((change) => change.status)).toEqual(['new', 'resolved']);
+  });
+
+  it('keeps to the position when the number of equal elements changed', () => {
+    const card = (index: number, count: number) => ({
+      ...overflow(400, 'div.card'),
+      elementPath: `div:${index}`,
+      occurrence: { index, count },
+    });
+    const diff = diffLayoutIssues([card(1, 1)], [card(1, 2), card(2, 2)]);
+    expect(diff.existingLayoutIssues).toEqual([card(1, 2)]);
+    expect(diff.newLayoutIssues).toEqual([card(2, 2)]);
+  });
+
   it('records reduced and removed overflow without inventing a measurement for a missing element', () => {
     const base = overflow(520);
     expect(diffLayoutIssues([base], [overflow(380)]).overflowChanges).toMatchObject([

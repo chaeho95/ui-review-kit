@@ -12,13 +12,14 @@ export const VIEWER_PLACEHOLDER = '<!--__UI_REVIEW_KIT_REPORT__-->';
  */
 const MAX_EMBEDDED_CHARACTERS = 400_000_000;
 
-// Matching paths can contain private ancestor IDs. Keep the match method and measurements.
-function omitElementPath(key: string, value: unknown): unknown {
-  return key === 'elementPath' ? undefined : value;
+// Only the comparison needs these keys, and a path can contain private ancestor IDs. The match
+// method and the measurements stay.
+function omitMatchingData(key: string, value: unknown): unknown {
+  return key === 'elementPath' || key === 'occurrence' ? undefined : value;
 }
 
 export function serializeForInlineScript(value: unknown): string {
-  return JSON.stringify(value, omitElementPath)
+  return JSON.stringify(value, omitMatchingData)
     .replaceAll('<', '\\u003c')
     .replaceAll('>', '\\u003e')
     .replaceAll('&', '\\u0026')
@@ -34,13 +35,13 @@ function splitAt(text: string, marker: string): [string, string] {
 /** The text of report.json, one check after the other, so that memory holds the images of one. */
 export function* reportJsonParts(report: ReviewReport): Generator<string> {
   const [start, end] = splitAt(
-    JSON.stringify({ ...report, results: [] }, omitElementPath, 2),
+    JSON.stringify({ ...report, results: [] }, omitMatchingData, 2),
     '\n  "results": []',
   );
   yield `${start}\n  "results": [`;
   const [listStart, listEnd] = ['{\n  "results": [', '\n  ]\n}'];
   for (const [index, result] of report.results.entries()) {
-    const text = JSON.stringify({ results: [result] }, omitElementPath, 2);
+    const text = JSON.stringify({ results: [result] }, omitMatchingData, 2);
     yield (index > 0 ? ',' : '') + text.slice(listStart.length, -listEnd.length);
   }
   yield `${report.results.length > 0 ? '\n  ' : ''}]${end}\n`;
