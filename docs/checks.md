@@ -118,7 +118,7 @@ When both PNG files contain identical bytes, the comparison decodes the image on
 
 A page overflows when the document scroll width exceeds the viewport width. Each build samples up to ten overflowing elements, prioritizing distinct selectors. If a fix brings an existing overflow into the sample, the comparison checks its previous width before calling it new. A dialog can add findings outside this sample. A warning means a change outside both samples can still go unnoticed.
 
-If a banner already extends 5px past the viewport and now extends 145px, the comparison counts one regression and reports both measurements. An unchanged or smaller overflow stays in the existing issues.
+If a banner already extends 5px past the viewport and now extends 145px, the comparison counts one regression and reports both measurements. If both samples include the banner, an unchanged or smaller overflow stays in the existing issues. If the same banner overflows by the same amount in both builds but appears in only one sample, the report leaves it out.
 
 The comparison matches an element by its ID or its position among siblings of the same tag under the nearest ancestor with an ID. Without an ID it follows that path from the document root. A class change alone does not create a new issue. Inserting or reordering siblings can change the match. The comparison uses each element's own edges, so a wider neighbor does not make every overflow worse.
 
