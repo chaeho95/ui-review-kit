@@ -198,6 +198,7 @@ jobs:
           head-url: http://127.0.0.1:4173
           routes: /
           viewports: desktop
+          expect-visible: main
           fail-on: regressions
           out: .ui-review-kit-action-pass
           cli-path: packages/cli/dist/index.js
@@ -235,6 +236,29 @@ jobs:
             assert.ok(summary.includes("Status: PASS (1 check)"));
           '
 
+      - name: Run composite action with a screen that is not there
+        id: action-screen
+        uses: ./
+        continue-on-error: true
+        with:
+          base-url: http://127.0.0.1:4173
+          head-url: http://127.0.0.1:4173
+          viewports: desktop
+          expect-visible: '#not-on-this-page'
+          timeout: '3000'
+          out: .ui-review-kit-action-screen
+          cli-path: packages/cli/dist/index.js
+          install-browsers: 'false'
+          comment: 'false'
+          upload-artifact: 'false'
+
+      - name: Verify composite action outputs for the wrong screen
+        env:
+          RESULT: ${{ steps.action-screen.outcome }} ${{ steps.action-screen.outputs.status }} ${{ steps.action-screen.outputs.exit-code }}
+        run: |
+          echo "$RESULT"
+          test "$RESULT" = 'failure error 2'
+
       # The install step fails here, so the step that writes the outputs does not run.
       - name: Run composite action with a CLI version that does not exist
         id: action-missing
@@ -263,4 +287,4 @@ jobs:
               rm -f "$pidfile"
             fi
           done
-          rm -rf .ui-review-kit-action-fail .ui-review-kit-action-pass
+          rm -rf .ui-review-kit-action-fail .ui-review-kit-action-pass .ui-review-kit-action-screen

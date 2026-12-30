@@ -95,7 +95,7 @@ pnpm dlx ui-review-kit@0.13.0 --no-config \
 
 Expect `checks[0].expectedVisibleConfirmed` to be true. The demo still exits with code 1 because the head build has deliberate regressions.
 
-This option works with URL and Git comparisons. Each route and viewport must match exactly one element on each build. Playwright waits for it to become visible within `--timeout` and checks it around each capture. A missing, hidden or ambiguous match stops the run with exit code 2, even with `--fail-on none`. Discard older reports in the output folder.
+This option works with URL and Git comparisons. In GitHub Actions, set the [`expect-visible` input](ci.md#set-the-inputs-of-the-action). The config file has no key for it. Each route and viewport must match exactly one element on each build. Playwright waits for it to become visible within `--timeout` and checks it around each capture. A missing, hidden or ambiguous match stops the run with exit code 2, even with `--fail-on none`. Discard older reports in the output folder.
 
 Choose a marker that appears only when the right screen is ready. A shared navigation bar can appear on the wrong screen, and a visible element can still be covered. If each role or route needs a different selector, use separate runs or [role scenarios](scenarios.md). Without the flag, check the screenshots and capture warnings yourself.
 

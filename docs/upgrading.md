@@ -24,6 +24,7 @@ The `v0.13` action follows patch releases on that line unless you override the C
 
 - **Inserted elements.** A banner added above a card that was already too wide no longer turns the unchanged overflow into a new issue, if the banner has another tag or other classes than the card. Version 0.13.0 exited with 1 in this case. Read [how the comparison matches elements](checks.md#layout-and-console).
 - **One pixel.** An existing overflow that differs by 1px on an edge counts as unchanged. Version 0.13.0 exited with 1 if it grew from 25px to 26px. A growth of 2px or more still fails the default policy.
+- **GitHub Action.** The new [`expect-visible` input](ci.md#set-the-inputs-of-the-action) checks that both builds show the intended page. Before, only the CLI and the MCP tools could do this.
 
 ### What changed in 0.13.0
 
