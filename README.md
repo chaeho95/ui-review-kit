@@ -9,14 +9,29 @@ Compare the same page on two running builds in Chromium. One local HTML report s
 
 [Read the guide](https://chaeho95.github.io/ui-review-kit/) | [Open the mobile demo](https://chaeho95.github.io/ui-review-kit/demo/#check=4&tab=issues) | [Try Vite or Next.js](https://chaeho95.github.io/ui-review-kit/#frameworks)
 
+## Try a mobile review
+
+[PR #250](https://github.com/chaeho95/ui-review-kit/pull/250) shows how to catch a total pushed off the screen and check the fix. Try a harder case on these sample pages. A plan card already sticks out by 5px on mobile. One edit makes it 145px too wide and hides the green status indicator.
+
+Run each command separately with Node.js 20 or later, pnpm and a POSIX shell. The first comparison should exit with **1**.
+
+```bash
+pnpm dlx playwright@1.66.1 install chromium
+demo=https://chaeho95.github.io/ui-review-kit/try
+pnpm dlx ui-review-kit@0.12.7 --no-config --base "$demo/base/" --head "$demo/head/" --routes / --viewports mobile --fail-on visual --no-open --out .ui-review-kit/wide
+pnpm dlx ui-review-kit@0.12.7 --no-config --base "$demo/base/" --head "$demo/fixed/" --routes / --viewports mobile --fail-on visual --no-open --out .ui-review-kit/recheck
+```
+
+Open `report.html` in each output folder. The second run restores the card from 520px to 380px. It exits with **0**, but the original 5px overflow remains. Zoom in beside "Active subscription" to find the missing 8 by 8 indicator. [Use the same steps on your app](#compare-one-page).
+
 ## Quick start
 
-| What do you have?           | Start here                                                                                                                                                            |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Two servers or preview URLs | [Compare one page](#compare-one-page)                                                                                                                                 |
-| Changes in a Git checkout   | [Compare Vite or Next.js with a branch](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md#compare-your-changes-with-main)                   |
-| One URL                     | [Inspect a page](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md#check-one-page) for screenshots and terminal output                      |
-| No app yet                  | [Try the order summary](#try-the-order-summary) or [edit a Vite or Next.js example](https://github.com/chaeho95/ui-review-kit/blob/main/examples/first-run/README.md) |
+| What do you have?           | Start here                                                                                                                                                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Two servers or preview URLs | [Compare one page](#compare-one-page)                                                                                                                                                                     |
+| Changes in a Git checkout   | [Compare Vite or Next.js with a branch](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md#compare-your-changes-with-main)                                                       |
+| One URL                     | [Inspect a page](https://github.com/chaeho95/ui-review-kit/blob/main/docs/getting-started.md#check-one-page) for screenshots and terminal output                                                          |
+| No app yet                  | [Try the hosted pages](#try-a-mobile-review), [run locally](#try-the-order-summary) or [edit a Vite or Next.js example](https://github.com/chaeho95/ui-review-kit/blob/main/examples/first-run/README.md) |
 
 ### Compare one page
 
@@ -31,7 +46,7 @@ pnpm dlx ui-review-kit@0.12.7 --no-config \
   --routes / --viewports mobile --out .ui-review-kit/first --no-open
 ```
 
-On exit `0` or `1`, open `.ui-review-kit/first/report.html`. On macOS, run `open .ui-review-kit/first/report.html`. Check a heading or button you recognize in both screenshots. A server can return the home page for an unknown route with status 200.
+On exit `0` or `1`, open `.ui-review-kit/first/report.html`. On macOS, run `open .ui-review-kit/first/report.html`. Check a heading or button you recognize in both screenshots. A server can return the home page for an unknown route with status 200. With a CLI build that lists `--expect-visible` in `--help`, [require an element unique to the page](https://github.com/chaeho95/ui-review-kit/blob/main/docs/compare.md#verify-the-screen).
 
 | Exit code | What to do                                                                                      |
 | --------- | ----------------------------------------------------------------------------------------------- |
@@ -41,9 +56,7 @@ On exit `0` or `1`, open `.ui-review-kit/first/report.html`. On macOS, run `open
 
 ### Try the order summary
 
-Use a source checkout for this example. The npm package contains the CLI. The [order pages](https://github.com/chaeho95/ui-review-kit/blob/main/examples/preview.mjs) live in this repository.
-
-If you already have the source, skip this step. Otherwise, run these commands in a directory where you can create a new folder.
+The [order pages](https://github.com/chaeho95/ui-review-kit/blob/main/examples/preview.mjs) live in this repository. If you already have the source, skip the checkout.
 
 ```bash
 git clone --depth 1 https://github.com/chaeho95/ui-review-kit.git
@@ -79,7 +92,7 @@ A CSS fix can clear one issue while the check still fails. Open the [pricing dem
 | Check       | What to look for                                                         | Default comparison                                                     |
 | ----------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
 | Screenshots | Pixels, colors, movement and page size                                   | Review changes. Add `--fail-on visual` to fail on counted differences. |
-| Layout      | Horizontal overflow and broken images                                    | Fails on new issues                                                    |
+| Layout      | Horizontal overflow and broken images                                    | Fails on new issues and increased overflow                             |
 | Console     | Errors, uncaught exceptions and hydration warnings                       | Fails on new errors                                                    |
 | Network     | Matching fetch or XHR responses that move from below 400 to 400 or above | Fails on those transitions                                             |
 | JSON        | Added or removed top-level keys                                          | For review                                                             |
