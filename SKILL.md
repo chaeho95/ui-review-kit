@@ -79,7 +79,7 @@ For inspections and comparisons, `--json` writes one summary object to stdout. K
 
 | CLI exit | Interpretation                                                                        |
 | -------- | ------------------------------------------------------------------------------------- |
-| `0`      | The policy passed. Check `visual.changed` in comparisons if appearance matters.       |
+| `0`      | The policy passed. Check `reviewRequired` on each comparison before accepting it.     |
 | `1`      | The policy failed. Look up the affected route and viewport in `checks`.               |
 | `2`      | The run failed. Read `error.code`, `error.message` and `error.hint` before you retry. |
 
@@ -88,6 +88,8 @@ On exit 2, `audit --json` and `history` return an `error` string. For `scenario`
 An MCP check can return `ok: false` with a completed report. When the tool returns `isError: true`, read its text block for the error details. Check the result fields for the tool that ran, even if the call itself succeeds.
 
 If a check has `captureWarnings`, confirm the expected screen and coverage before you change the app. A failed repeat capture leaves stability unknown. An unreadable JSON response skips the key comparison. A crawl warning means you may need to list child routes explicitly. A warning about the storage state, HTTP 401 or 403 requests, a dismissed native dialog or a new tab means the screenshot may not show the intended state. Two identical sign-in screens pass a comparison, so look at the screenshot.
+
+For comparisons, `ok` reports the exit policy. Read `checks[].reviewRequired` even when `ok` is true. If `visual.belowThreshold` is true, inspect the diff for small changes such as a missing status dot. Review `network.otherStatusChanges` for unexpected HTTP responses. Only `expectedVisibleConfirmed: true` confirms that the requested element was visible on both builds. If absent, verify the screen yourself.
 
 On a comparison, read `checks[].visual.summary` to locate the largest change and tell whether the page changed size. Share the relevant local evidence path. Review screenshots and console output for private data first.
 

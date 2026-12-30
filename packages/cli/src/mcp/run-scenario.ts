@@ -24,7 +24,7 @@ function scenarioNextSteps(results: ScenarioResult[]): string[] {
       : []),
     ...(status ? [`Unexpected HTTP status: ${status}. Read statusMismatches first.`] : []),
     ...(changed ? [`Changes to review: ${changed}. Read review.nextSteps of each role.`] : []),
-    'Read captureWarnings and confirm the expected screen of each role. Call get_visual_diff with the out of that role.',
+    'Read review.nextSteps and captureWarnings even for passing roles. Confirm the expected screen of each role. Call get_visual_diff with the out of that role.',
   ];
 }
 

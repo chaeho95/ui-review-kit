@@ -14,6 +14,8 @@ On the demo, expect a 375px viewport, a banner that extends 157px past its right
 
 For CLI comparisons, add `--json --no-open` and keep stdout even if the process exits with code 1. For MCP, read `ok` and `checks` for inspections and comparisons, `results[]` for each role in a scenario and `history[]` for saved comparisons. A check can finish and fail its policy. A tool error sets `isError` and includes a recovery hint.
 
+For a comparison, `ok` describes the exit policy. Read `checks[].reviewRequired` before accepting a pass. Look at `visual.belowThreshold` for small changes and `layout.overflowChanges` for each element's measurements. When available, pass a screen-specific selector as `expectVisible` and check for `expectedVisibleConfirmed: true`. If that field is absent, the comparison has no positive confirmation from this option.
+
 Read `nextSteps` before you edit the app. If a check has `captureWarnings`, verify that the screenshot shows the intended page and role. For example, a sign-in page can have a broken image that never appears on the dashboard. Restore the expected state and rerun that check before you fix the dashboard.
 
 Give the reviewer `reportHtmlPath` for a comparison or `screenshotPath` for an inspection. Pass the output directory, route and viewport from that run to `get_visual_diff`. For a size change use `"region": "size"`. Use a numeric region only when it appears in `visual.regions`. Confirm intentional changes with the reviewer. Save each run in a separate directory if you need both reports.

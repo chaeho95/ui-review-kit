@@ -61,6 +61,8 @@ export const DEFAULT_COLOR_SCHEME = 'light';
 export type CollectPageOptions = {
   side?: 'base' | 'head';
   steps?: ScenarioStep[];
+  /** Require a single visible match before and after each capture. */
+  expectVisible?: string;
   /** Names the check in a step failure. */
   route?: string;
   /** HTTP status the main document must have after the steps. Another status adds a warning. */
@@ -849,6 +851,25 @@ export async function collectPageSnapshot(
         .catch(() => undefined);
     }
 
+    const expected =
+      options.expectVisible === undefined
+        ? undefined
+        : page.locator('css=' + options.expectVisible);
+    // Locator errors can contain private selectors, page text and redirect addresses.
+    const unverified = new Error(
+      `Expected screen not verified on ${options.side ?? 'page'} (${viewport.width}x${viewport.height}). Check that the selector matches one visible element and stays visible during capture.`,
+    );
+    if (expected) {
+      try {
+        await endWithin(expected.waitFor({ state: 'visible', timeout: timeoutMs }), timeoutMs);
+      } catch {
+        throw unverified;
+      }
+    }
+    const confirmScreen = async () => {
+      if (expected && !(await answerWithin(expected.isVisible(), timeoutMs))) throw unverified;
+    };
+
     const masks: Mask[] = (options.mask ?? [])
       .map((selector) => selector.trim())
       .filter((selector) => selector.length > 0)
@@ -886,13 +907,16 @@ export async function collectPageSnapshot(
       const readyAt = await respond(page.evaluate(readDocumentTime).catch(() => 0));
       const loadedAt = Math.min(Math.max(readyAt || 0, openedAt), Date.now());
       const start = Date.now() - loadedAt;
+      if (expected) await confirmScreen();
       const screenshot = await capture();
+      if (expected) await confirmScreen();
       return { state, screenshot, loadedAt, start, end: Date.now() - loadedAt };
     };
 
     /** The document that the latest state was read from. */
     let readDocument = documents;
     const first = await readAndCapture().catch(async (error: unknown) => {
+      if (error === unverified) throw error;
       // A page that opens another document stops every script that reads the old one.
       const limit = { timeout: Math.min(timeoutMs, 3000) };
       await page.waitForLoadState('domcontentloaded', limit).catch(() => undefined);
@@ -913,7 +937,10 @@ export async function collectPageSnapshot(
     while (goesOn) {
       const start = Date.now() - loadedAt;
       const before = observe();
+      // Only a failed screenshot may fall back to an earlier capture. Never ignore a lost marker.
+      if (expected) await confirmScreen();
       const again = await capture().catch(() => undefined);
+      if (expected) await confirmScreen();
       const end = Date.now() - loadedAt;
       const after = observe();
       // Equal captures are equal files. Reading the pixels of a tall page would take longer than
@@ -941,6 +968,7 @@ export async function collectPageSnapshot(
     const { state } = compared;
 
     const captureWarnings = [...state.warnings];
+    if (expected) await confirmScreen();
     // The states asserted after the last action must still hold once the capture is done.
     const steps = options.steps ?? [];
     let lastAction = steps.length - 1;

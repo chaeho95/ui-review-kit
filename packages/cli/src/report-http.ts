@@ -31,8 +31,11 @@ function snapshotSchema(folder: string) {
           .startsWith('/')
           .transform((value) => value.split(/[?#]/)[0]),
         viewport: z.string().regex(/^[\w.-]+$/),
+        captureWarnings: z.array(z.string()).optional(),
+        expectedVisibleConfirmed: z.literal(true).optional(),
         screenshots: z.object({
           changed: z.boolean(),
+          diffPixels: z.number().int().nonnegative().optional(),
           baseDataUrl: png,
           headDataUrl: png,
           diffDataUrl: png,
@@ -48,12 +51,20 @@ export function reportServer(filename: string, token: string, version: string) {
   const { summary, createdAt, results } = snapshotSchema(path.dirname(filename)).parse(
     JSON.parse(readFileSync(filename, 'utf8')),
   );
-  const checks = results.map(({ route, viewport, screenshots }, index) => ({
-    index,
-    route,
-    viewport,
-    changed: screenshots.changed,
-  }));
+  // Only share flags. Capture warnings can contain private route and element details.
+  const checks = results.map(
+    ({ route, viewport, screenshots, captureWarnings, expectedVisibleConfirmed }, index) => ({
+      index,
+      route,
+      viewport,
+      changed: screenshots.changed,
+      ...(screenshots.diffPixels !== undefined
+        ? { belowThreshold: !screenshots.changed && screenshots.diffPixels > 0 }
+        : {}),
+      hasCaptureWarnings: Boolean(captureWarnings?.length),
+      expectedVisibleConfirmed,
+    }),
+  );
   const text = JSON.stringify({ summary, createdAt, checks });
   return createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');

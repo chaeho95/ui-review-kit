@@ -87,6 +87,8 @@ A run replaces the results of the last run in the same directory, and only after
 
 For scripts and agents, `--json` returns the suggested actions in `nextSteps`. Each check also includes a description of the visual change in `visual.summary`.
 
+For a comparison, `checks[].reviewRequired` flags evidence worth checking even with exit code 0. For example, an 8 by 8 pixel status indicator can disappear without reaching the visual threshold. In that case, `visual.changed` is false, `visual.belowThreshold` is true and `visual.diffPixels` tells you how many pixels differ. `network.otherStatusChanges` lists HTTP changes outside the regression policy, such as 403 to 200. A check without `expectedVisibleConfirmed` did not [verify a screen marker](compare.md#verify-the-screen).
+
 ```json
 {
   "ok": false,

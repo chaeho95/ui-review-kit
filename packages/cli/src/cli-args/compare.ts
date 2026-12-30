@@ -50,6 +50,7 @@ export function parseCompareArgs(
   let cliFailOn: FailOnMode | undefined;
   let cliOpen: boolean | undefined;
   let cliTimeoutMs: number | undefined;
+  let expectVisible: string | undefined;
   let cliMask: string[] | undefined;
   let cliStorageState: string | undefined;
   let cliHeaders: Record<string, string> | undefined;
@@ -182,6 +183,11 @@ export function parseCompareArgs(
         break;
       case '--timeout':
         cliTimeoutMs = parsePositiveInt(readValue(), '--timeout');
+        break;
+      case '--expect-visible':
+        expectVisible = readValue().trim();
+        if (!expectVisible)
+          throw new CliUsageError('Flag "--expect-visible" requires a non-empty CSS selector.');
         break;
       case '--mask': {
         const selectors = parseMaskSelectors(readValue());
@@ -329,6 +335,7 @@ export function parseCompareArgs(
       open: cliOpen ?? loadedConfig?.config.open ?? (!isCI && isTTY),
       timeoutMs: cliTimeoutMs ?? loadedConfig?.config.timeout ?? DEFAULT_TIMEOUT_MS,
       json,
+      ...(expectVisible !== undefined ? { expectVisible } : {}),
       ...(mask !== undefined ? { mask } : {}),
       ...(storageState !== undefined ? { storageState } : {}),
       ...(headers !== undefined ? { headers } : {}),
@@ -382,6 +389,7 @@ export function parseCompareArgs(
     open: cliOpen ?? loadedConfig?.config.open ?? (!isCI && isTTY),
     timeoutMs: cliTimeoutMs ?? loadedConfig?.config.timeout ?? DEFAULT_TIMEOUT_MS,
     json,
+    ...(expectVisible !== undefined ? { expectVisible } : {}),
     ...(mask !== undefined ? { mask } : {}),
     ...(storageState !== undefined ? { storageState } : {}),
     ...(headers !== undefined ? { headers } : {}),

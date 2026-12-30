@@ -91,6 +91,7 @@ export function formatHelp(): string {
     '  --out <dir>              Output directory for reports and PNG screenshots (default: .ui-review-kit)',
     '  --markdown-out <path>    Write a Markdown summary file for pull request comments',
     '  --fail-on <mode>         Exit 1 policy: none, regressions, visual (inspect: none, regressions)',
+    '  --expect-visible <css>   Require a visible element on every route in both builds (compare only)',
     '  --mask <selectors>       Comma-separated CSS selectors to mask during screenshot capture',
     '  --storage-state <path>   Path to Playwright storageState JSON file for authenticated pages',
     '  --header <Name:Value>    Extra HTTP header sent on every request (repeatable)',
@@ -392,6 +393,9 @@ async function runCommand(argv: string[], io: CliIo): Promise<0 | 1 | 2> {
         ? { visualMinRegionPixels: compareArgs.visualMinRegionPixels }
         : {}),
       ...(compareArgs.mask !== undefined ? { mask: compareArgs.mask } : {}),
+      ...(compareArgs.expectVisible !== undefined
+        ? { expectVisible: compareArgs.expectVisible }
+        : {}),
       ...(compareArgs.storageState !== undefined ? { storageState: compareArgs.storageState } : {}),
       ...(compareArgs.headers !== undefined ? { headers: compareArgs.headers } : {}),
     });

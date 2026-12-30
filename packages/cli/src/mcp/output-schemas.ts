@@ -65,8 +65,10 @@ export const compareOutputSchema = z.looseObject({
       route: z.string(),
       viewport: z.string(),
       status: z.enum(['pass', 'warn', 'fail']),
+      reviewRequired: z.boolean().describe('Inspect the evidence even if the policy passed.'),
+      expectedVisibleConfirmed: z.literal(true).optional(),
       visual: z
-        .looseObject({})
+        .looseObject({ belowThreshold: z.boolean() })
         .describe('Read summary first, then colorChanges, regions and images.'),
       captureWarnings: warnings,
     }),

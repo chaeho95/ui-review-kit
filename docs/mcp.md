@@ -98,6 +98,8 @@ Start a new session and [request a screenshot](#see-a-screenshot). Give the agen
 
 `compare_history` takes `reports`, two or more paths of `report.json` files from comparisons, oldest first. It returns the JSON of the [history command](reports.md#compare-report-history) with `nextSteps`, and it opens no browser.
 
+For `compare_urls` and `compare_git_ref`, set `expectVisible` to a CSS selector unique to the expected screen, for example `"#pricing"`. Both builds must show it on every route. If this [screen check](compare.md#verify-the-screen) fails, the tool returns an error. Check the sign-in state and the selector before retrying.
+
 ## See a screenshot
 
 With the [manual demo](development.md#run-two-servers-manually) running, send these arguments to `inspect_url`. For your own app, replace the URL and path. These JSON blocks are tool inputs. Keep them out of the client registration file.
@@ -169,6 +171,8 @@ Keep the JSON indexes in the images directory with the PNGs. Each index maps the
 | `audit_url`                   | `checks[].warning`, `checks[].viewport.name` and accessibility findings |
 | `run_scenario`                | `results[].exitCode` and the `out` for each role                        |
 | `compare_history`             | `history[]` in the supplied order                                       |
+
+For comparisons, `ok` describes the exit policy. Read `checks[].reviewRequired` even when it passes. A capture warning, a pixel difference below the threshold or an unexpected change in HTTP status can still need review. `expectedVisibleConfirmed` is present only when the requested element was verified.
 
 Every tool except `get_visual_diff` declares an `outputSchema` and returns the same data in `structuredContent` and a text block. The schema names the main fields and allows others, so read it as a minimum. An error result has the text block only.
 

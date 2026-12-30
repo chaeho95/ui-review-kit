@@ -90,6 +90,7 @@ The tables below give defaults and details. A [config file](configuration.md) ca
 | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
 | `--color-scheme`                    | `light`  | Ask each page for its `light` or `dark` theme                                                                      |
 | `--scroll-page`, `--no-scroll-page` | Off      | Scroll down and back to trigger lazy loading, up to 60 screens                                                     |
+| `--expect-visible`                  | Off      | [Require one visible match](compare.md#verify-the-screen) for a CSS selector on both builds (comparisons only)     |
 | `--mask`                            | None     | Cover comma-separated CSS selectors in screenshots. Layout checks still see those elements                         |
 | `--timeout`                         | 15000 ms | The limit for each navigation and each screenshot                                                                  |
 | `--concurrency`                     | 2        | The number of checks at the same time. A comparison loads base and head together. Use 1 to load one page at a time |

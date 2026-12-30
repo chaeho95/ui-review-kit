@@ -416,6 +416,7 @@ describe('@ui-review-kit/viewer App', () => {
     expect(withResult({ networkDiff: {} })).toContain('Check 1');
     expect(withResult({ newConsoleIssues: [null] })).toContain('Check 1');
     expect(withResult({ existingLayoutIssues: undefined })).toContain('Check 1');
+    expect(withResult({ overflowChanges: [null] })).toContain('Check 1');
     expect(withResult({})).toBeUndefined();
   });
 
@@ -1155,6 +1156,63 @@ describe('@ui-review-kit/viewer App', () => {
     expect(container.querySelector('[role="status"]')?.textContent).toContain('1 check passed.');
     expect(container.textContent).toContain('Policy passed');
     expect(buttonByText('Next issue')?.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('shows both overflow measurements even when the class changed', () => {
+    render({
+      ...SAMPLE_REPORT,
+      results: [
+        {
+          ...homeResult,
+          overflowChanges: [
+            {
+              status: 'worsened',
+              match: 'elementPath',
+              base: { selector: 'main.old', left: 0, right: 5 },
+              head: { selector: 'main.new', left: 0, right: 145 },
+            },
+          ],
+        },
+      ],
+    });
+    click(tabByLabel('Layout'));
+    expect(container.textContent).toContain(
+      'worsened from main.old (left 0px, right 5px) to main.new (left 0px, right 145px)',
+    );
+  });
+
+  it('avoids an all-clear message for warnings and pixels below the visual threshold', () => {
+    const report = {
+      ...SAMPLE_REPORT,
+      summary: {
+        totalChecks: 1,
+        visualChanges: 0,
+        newConsoleErrors: 0,
+        newLayoutIssues: 0,
+        networkRegressions: 0,
+        status: 'pass' as const,
+      },
+    };
+    const screenshots = {
+      ...homeResult.screenshots,
+      diffPixels: 64,
+      diffRatio: 0.0001,
+      changed: false,
+    };
+    render({ ...report, results: [{ ...homeResult, screenshots }] });
+    expect(container.textContent).not.toContain('No visual, layout');
+    expect(container.querySelector('[role="status"]')?.textContent).toMatch(/below.*threshold/i);
+    render({
+      ...report,
+      results: [
+        {
+          ...homeResult,
+          screenshots: { ...screenshots, diffPixels: 0, diffRatio: 0 },
+          captureWarnings: ['Check that this is the expected page.'],
+        },
+      ],
+    });
+    expect(container.querySelector('[role="status"]')?.textContent).toMatch(/capture warning/i);
   });
 
   it('renders custom viewport labels and overflow guides dynamically', () => {

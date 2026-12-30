@@ -37,8 +37,11 @@ it('serves one immutable comparison to an authenticated MCP client', async () =>
         // A site can have a page at an address such as http://host//a.
         route: '//a?private-fixture',
         viewport: 'mobile',
+        captureWarnings: ['private-fixture'],
+        expectedVisibleConfirmed: true,
         screenshots: {
           changed: false,
+          diffPixels: 1,
           baseDataUrl: url,
           headDataUrl: url,
           diffDataUrl: 'images/a-mobile-diff.png',
@@ -89,6 +92,11 @@ it('serves one immutable comparison to an authenticated MCP client', async () =>
     const response = await client.callTool({ name: 'get_review_summary', arguments: {} });
     expect(JSON.stringify(response)).toContain('/a');
     expect(JSON.stringify(response)).not.toMatch(/base64|private-fixture/);
+    expect(response.content).toEqual([
+      { type: 'text', text: expect.stringContaining('"belowThreshold":true') },
+    ]);
+    expect(JSON.stringify(response.content)).toContain('hasCaptureWarnings');
+    expect(JSON.stringify(response.content)).toContain('expectedVisibleConfirmed');
     const image = await client.callTool({
       name: 'get_visual_diff',
       arguments: { index: 0, kind: 'head' },

@@ -301,6 +301,13 @@ export function App({ report }: { report?: ViewerReport }) {
   );
   const summaryStatus =
     report && !invalidReason ? (statusMismatches ? 'fail' : report.summary.status) : undefined;
+  const hasCaptureWarnings = entries.some(({ result }) => result.captureWarnings?.length);
+  const uncertainOverflow = entries.some(({ result }) =>
+    result.overflowChanges?.some((item) => item.status === 'uncertain'),
+  );
+  const hasSmallDiffs = entries.some(
+    ({ result, visual }) => !visual && result.screenshots.diffPixels > 0,
+  );
   const failedCount = entries.filter((entry) => entry.failed).length;
   useEffect(() => {
     if (summaryStatus === undefined) {
@@ -631,14 +638,26 @@ export function App({ report }: { report?: ViewerReport }) {
               </div>
 
               {summaryStatus === 'pass' && (
-                <p className="notice notice--success" role="status">
+                <p
+                  className={
+                    hasCaptureWarnings || hasSmallDiffs || uncertainOverflow
+                      ? 'notice notice--warn'
+                      : 'notice notice--success'
+                  }
+                  role="status"
+                >
                   <strong>
                     {entries.length === 1
                       ? '1 check passed.'
                       : `All ${entries.length} checks passed.`}
                   </strong>{' '}
-                  No visual, layout, console, or network changes were detected between base and
-                  head.
+                  {hasCaptureWarnings && 'Check the capture warnings before accepting the result. '}
+                  {uncertainOverflow && 'Check uncertain element matches in Layout. '}
+                  {hasSmallDiffs && 'Review pixel differences below the visual threshold.'}
+                  {!hasCaptureWarnings &&
+                    !uncertainOverflow &&
+                    !hasSmallDiffs &&
+                    'No changes triggered a warning or failure.'}
                 </p>
               )}
 
@@ -699,6 +718,7 @@ export function App({ report }: { report?: ViewerReport }) {
                 {activeTab === 'issues' && <IssuesTab result={activeResult} />}
                 {activeTab === 'layout' && (
                   <LayoutTab
+                    overflowChanges={activeResult.overflowChanges}
                     newLayoutIssues={activeResult.newLayoutIssues}
                     existingLayoutIssues={activeResult.existingLayoutIssues}
                   />

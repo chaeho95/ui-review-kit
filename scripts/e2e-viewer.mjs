@@ -837,11 +837,16 @@ test('shows real reports without layout or console problems', { concurrency }, a
   };
 
   const checkStatus = async () => {
-    // Both builds are equal, so the comparison passes and only the HTTP status is wrong.
+    // A matching HTTP status alone does not confirm that the expected screen was captured.
     const planPath = path.join(tempDir, 'status-plan.json');
     const plan = { base: base.url, head: base.url, route: '/normal' };
     const roles = [
-      { name: 'expected', expectedStatus: 200 },
+      {
+        name: 'expected',
+        expectedStatus: 200,
+        steps: [{ action: 'visible', selector: 'main button' }],
+      },
+      { name: 'unverified', expectedStatus: 200 },
       { name: 'mismatch', expectedStatus: 403 },
     ];
     writeFileSync(planPath, JSON.stringify({ ...plan, roles }));
@@ -850,6 +855,7 @@ test('shows real reports without layout or console problems', { concurrency }, a
     assert.equal(run.code, 1, run.output);
     for (const [role, badges] of [
       ['expected', ['PASS', 'PASS', 'PASS']],
+      ['unverified', ['PASS', 'PASS', 'PASS']],
       [
         'mismatch',
         ['FAIL', '1 status mismatch', 'FAIL', 'FAIL', 'Base HTTP 200, head HTTP 200, expected 403'],
@@ -864,6 +870,12 @@ test('shows real reports without layout or console problems', { concurrency }, a
         const label = `status ${role}@${size.width}`;
         assert.deepEqual(await page.locator('.status-badge').allTextContents(), badges, label);
         assert.equal(await page.locator('.notice--success').count(), role === 'expected' ? 1 : 0);
+        if (role === 'unverified') {
+          assert.match(
+            await page.locator('.notice--warn[role="status"]').innerText(),
+            /Check the capture warnings/,
+          );
+        }
         await assertLayout(page, label);
         await context.close();
       }

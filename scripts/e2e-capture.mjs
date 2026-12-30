@@ -113,6 +113,7 @@ const PAGES = {
     '<script>addEventListener("load",()=>{setTimeout(()=>{widget.style.background="#fc0"},750);setTimeout(()=>{note.remove();console.error("Chat could not connect");fetch("/late-data")},3500)})</script></body>',
   '/late-data': '{}',
   '/plain': '<body style="margin:0;background:#fff"></body>',
+  '/expected': '<main id="ready">Workspace</main>',
   '/turns-blue':
     '<body style="margin:0;background:#fff"><script>addEventListener("load",()=>setTimeout(()=>{document.body.style.background="rgb(0, 51, 102)"},1500))</script></body>',
   // Use 256 distinct frames so two captures cannot land on the same alternating color.
@@ -513,6 +514,41 @@ test('captures pages in a stable and complete state', { concurrency }, async (t)
     assert.match(growth.newLayoutIssues[0].detail, /5px.*145px/);
     assert.equal(renamed.newLayoutIssues.length, 0);
     assert.equal(renamed.screenshots.diffPixels, 0);
+  });
+
+  part('expected screen before and after each capture', async (browser) => {
+    const options = {
+      baseUrl: origin,
+      headUrl: headOrigin,
+      viewports: [viewport],
+      expectVisible: '#ready',
+      timeoutMs: 2000,
+    };
+    const good = await runReview({ ...options, routes: ['/expected'] });
+    assert.equal(good.results[0].expectedVisibleConfirmed, true);
+    const missing = (error) =>
+      error.message.startsWith('Expected screen not verified') &&
+      !/private-destination|#ready/.test(error.message);
+    await assert.rejects(runReview({ ...options, routes: ['/workspace'] }), missing);
+    for (const selector of ['[invalid', 'main, body', 'main[hidden]']) {
+      await assert.rejects(
+        collectPageSnapshot(browser, origin + '/expected', viewport, 1000, {
+          expectVisible: selector,
+        }),
+        (error) => missing(error) && !error.message.includes(selector),
+      );
+    }
+    for (const n of [1, 2]) {
+      const transient = beforeCaptures(browser, async (page, count) => {
+        if (count === n) await page.locator('#ready').evaluate((el) => el.remove());
+      });
+      await assert.rejects(
+        collectPageSnapshot(transient, origin + '/expected', viewport, 2000, {
+          expectVisible: '#ready',
+        }),
+        missing,
+      );
+    }
   });
 
   part('sign-in redirects', async (browser) => {

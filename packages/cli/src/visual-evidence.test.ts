@@ -21,7 +21,7 @@ import {
 import { PNG } from 'pngjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatInspectTerminalSummary, formatTerminalSummary } from './index.js';
-import { buildAgentJsonSummary, buildInspectJsonSummary } from './json-output.js';
+import { buildAgentJsonSummary, buildInspectJsonSummary, classifyCliError } from './json-output.js';
 import { createMcpServer } from './mcp-server.js';
 import { VIEWER_PLACEHOLDER } from './render-html.js';
 import { renderMarkdownSummary } from './render-markdown.js';
@@ -499,6 +499,90 @@ describe('visual evidence outputs', () => {
   });
 });
 
+it('keeps small pixel changes visible to CLI and MCP clients when the policy passes', async () => {
+  const base = paintPng(375, 812, () => WHITE);
+  const dot = paintPng(375, 812, (x, y) => (x < 8 && y < 8 ? [0, 0, 0] : WHITE));
+  const report = makeReport([
+    { ...makeResult('/cart', dot, base), expectedVisibleConfirmed: true },
+    makeResult('/same', base, base),
+  ]);
+  const json = buildAgentJsonSummary(report, 'report.json', 'report.html', 0, []);
+  expect(json.ok).toBe(true);
+  expect(json.summary.visualChanges).toBe(0);
+  expect(json.nextSteps[0]).toMatch(/below.*threshold/i);
+  expect(json.nextSteps[0]).toContain('/cart [desktop]');
+  expect(json.nextSteps[0]).not.toContain('/same');
+  expect(json.nextSteps.join(' ')).not.toMatch(/no action needed/i);
+  expect(json.checks[0]).toMatchObject({
+    status: 'pass',
+    reviewRequired: true,
+    expectedVisibleConfirmed: true,
+    visual: { changed: false, belowThreshold: true, diffPixels: 64 },
+  });
+  expect(json.checks[1]).toMatchObject({
+    reviewRequired: false,
+    visual: { belowThreshold: false },
+  });
+  expect(json.checks[1]).not.toHaveProperty('expectedVisibleConfirmed');
+
+  const cwd = createTempDir();
+  const templatePath = path.join(cwd, 'viewer.html');
+  writeFileSync(templatePath, VIEWER_PLACEHOLDER);
+  const server = createMcpServer({ cwd, templatePath, runReviewFn: async () => report });
+  const client = new Client({ name: 'test-client', version: '1.0.0' });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  try {
+    const result = await client.callTool({
+      name: 'compare_urls',
+      arguments: { baseUrl: report.baseUrl, headUrl: report.headUrl, failOn: 'visual' },
+    });
+    expect(result.structuredContent).toMatchObject({
+      ok: true,
+      exitCode: 0,
+      nextSteps: json.nextSteps,
+      checks: [
+        { reviewRequired: true, expectedVisibleConfirmed: true, visual: { belowThreshold: true } },
+        { reviewRequired: false },
+      ],
+    });
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
+it('asks for review of changed HTTP responses outside the regression policy', () => {
+  const png = paintPng(40, 40, () => WHITE);
+  const result = makeResult('/workspace', png, png);
+  result.networkDiff.statusChanged.push({
+    method: 'GET',
+    path: '/api/workspace',
+    baseStatus: 403,
+    headStatus: 200,
+    isRegression: false,
+  });
+  const json = buildAgentJsonSummary(makeReport([result]), 'a', 'b', 0, []);
+  expect(json.nextSteps[0]).toContain('/workspace [desktop]');
+  expect(json.nextSteps.join(' ')).not.toMatch(/no action needed/i);
+  expect(json.checks[0]).toMatchObject({
+    status: 'pass',
+    reviewRequired: true,
+    network: {
+      regressions: [],
+      otherStatusChanges: [{ pathname: '/api/workspace', baseStatus: 403, headStatus: 200 }],
+    },
+  });
+});
+
+it('distinguishes an unverified screen from a failed navigation', () => {
+  const error = classifyCliError(
+    new Error('Expected screen not verified. Timeout 5000ms exceeded.'),
+  );
+  expect(error.error.code).toBe('RUNTIME_ERROR');
+  expect(error.error.hint).toContain('--expect-visible');
+});
+
 it('suggests only available crops for size changes, mixed checks and legacy reports', () => {
   const base = paintPng(40, 40, () => WHITE);
   const tall = paintPng(40, 60, () => WHITE);
@@ -536,6 +620,28 @@ it('excludes the empty corner and crops the largest real strip first', () => {
   ]);
 });
 
+it('keeps overflow evidence and asks for a review if a match is uncertain', () => {
+  const png = paintPng(40, 40, () => WHITE);
+  const check = makeResult('/pricing', png, png);
+  check.overflowChanges = [
+    {
+      status: 'uncertain',
+      match: 'none',
+      base: { selector: '.old', right: 5 },
+      head: { selector: '.new', right: 145 },
+    },
+  ];
+  const json = buildAgentJsonSummary(makeReport([check]), 'r.json', 'r.html', 0, []);
+  expect(json.checks[0]?.layout.overflowChanges).toEqual(check.overflowChanges);
+  expect(json.checks[0]?.reviewRequired).toBe(true);
+  expect(json.nextSteps[0]).toContain('overflowChanges');
+  check.overflowChanges[0]!.base!.elementPath = 'section#private-ancestor>main:1';
+  expect(
+    JSON.stringify(buildAgentJsonSummary(makeReport([check]), 'r.json', 'r.html', 0, [])),
+  ).not.toContain('private-ancestor');
+  expect(json.ok).toBe(true);
+});
+
 it('prioritizes coverage over a regression on a different screen', () => {
   const png = paintPng(40, 40, () => WHITE);
   const result = makeResult('/account', png, png);
@@ -550,6 +656,7 @@ it('prioritizes coverage over a regression on a different screen', () => {
   expect(json.nextSteps[0]).toContain('/account [desktop]');
   expect(json.nextSteps[1]).toContain('layout');
   expect(json.nextSteps[1]).not.toContain('first');
+  expect(json.checks[0]?.reviewRequired).toBe(true);
   expect(json.ok).toBe(false);
 });
 
@@ -561,6 +668,7 @@ it('names the check when coverage is incomplete without claiming a visual change
   const json = buildAgentJsonSummary(report, 'report.json', 'report.html', 0, []);
   expect(json.nextSteps.join(' ')).toContain('/late [desktop]');
   expect(json.nextSteps.join(' ')).not.toContain('Visual changes still');
+  expect(json.checks[0]?.reviewRequired).toBe(true);
 });
 
 it('says that a report with very large screenshots needs its images folder', () => {

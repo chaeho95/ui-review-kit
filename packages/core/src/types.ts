@@ -132,6 +132,8 @@ export type RouteDiffResult = {
   newConsoleIssues: ConsoleIssue[];
   existingConsoleIssues: ConsoleIssue[];
   captureWarnings?: string[];
+  /** Present only after both captures confirm the requested element is visible. */
+  expectedVisibleConfirmed?: true;
   /** Present when the run set an expected status. `null` means the page had no HTTP response. */
   documentStatus?: { expected: number; base: number | null; head: number | null };
   networkDiff: {
