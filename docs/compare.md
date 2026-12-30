@@ -87,7 +87,7 @@ Two identical sign-in pages can pass a comparison. Use `--expect-visible` to req
 For the [local demo](development.md#run-two-servers-manually), leave both servers running and check the pricing page for `<main class="pricing-main">`.
 
 ```bash
-pnpm dlx ui-review-kit@0.13.0 --no-config \
+pnpm dlx ui-review-kit@0.13.1 --no-config \
   --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 \
   --routes /pricing --viewports mobile --expect-visible 'main.pricing-main' \
   --out .ui-review-kit/pricing --no-open --json

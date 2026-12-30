@@ -2,7 +2,7 @@
 
 # Upgrade notes
 
-## Upgrade to 0.13.0
+## Upgrade to 0.13.1
 
 New to the CLI? [Install it and run your first check](getting-started.md). If you already use it, run `pnpm exec urk --version` in your project before updating. For migrations from [0.11](#results-that-can-differ) or [0.10](#changes-in-0110), read the changes that affect your workflow before comparing old and new results.
 
@@ -10,7 +10,7 @@ Updating the project dependency leaves version numbers in one-time commands, MCP
 
 | Entry point                            | What to update                                                                                                       |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Project dependency                     | Run `pnpm add -D ui-review-kit@0.13.0` and check `pnpm exec urk --version`. Install the requested browser if needed. |
+| Project dependency                     | Run `pnpm add -D ui-review-kit@0.13.1` and check `pnpm exec urk --version`. Install the requested browser if needed. |
 | One-time command or pinned MCP command | Update the version in `dlx` or `npx`. Restart the MCP client after changing its entry.                               |
 | Local MCP installation                 | Verify the registered Node.js and CLI paths. Restart the client.                                                     |
 | Copied agent guide                     | Review and preserve local edits before `pnpm exec urk init --skill --force` replaces files.                          |
@@ -20,7 +20,7 @@ After updating, run `pnpm exec urk doctor` in the same shell. If the only warnin
 
 The `v0.13` action follows patch releases on that line unless you override the CLI version or path. A workflow pinned to `v0.12` stays on 0.12. Review the changes below before switching to `chaeho95/ui-review-kit@v0.13`.
 
-### Changes after 0.13.0
+### What changed in 0.13.1
 
 - **Inserted elements.** A banner added above a card that was already too wide no longer turns the unchanged overflow into a new issue, if the banner has another tag or other classes than the card. Version 0.13.0 exited with 1 in this case. Read [how the comparison matches elements](checks.md#layout-and-console).
 - **One pixel.** An existing overflow that differs by 1px on an edge counts as unchanged. Version 0.13.0 exited with 1 if it grew from 25px to 26px. A growth of 2px or more still fails the default policy.
