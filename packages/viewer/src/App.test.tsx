@@ -1154,8 +1154,56 @@ describe('@ui-review-kit/viewer App', () => {
       },
     });
     expect(container.querySelector('[role="status"]')?.textContent).toContain('1 check passed.');
+    expect(container.querySelector('.notice--success')?.textContent).toContain('No changes');
     expect(container.textContent).toContain('Policy passed');
     expect(buttonByText('Next issue')?.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('asks for review when an HTTP status changes without failing the policy', () => {
+    const clean = {
+      ...homeResult,
+      screenshots: { ...homeResult.screenshots, changed: false, diffPixels: 0, diffRatio: 0 },
+    };
+    render({
+      ...SAMPLE_REPORT,
+      summary: {
+        totalChecks: 2,
+        visualChanges: 0,
+        newConsoleErrors: 0,
+        newLayoutIssues: 0,
+        networkRegressions: 0,
+        status: 'pass',
+      },
+      results: [
+        clean,
+        {
+          ...clean,
+          route: '/pricing',
+          networkDiff: {
+            ...clean.networkDiff,
+            statusChanged: [
+              {
+                method: 'POST',
+                path: '/api/orders',
+                baseStatus: 200,
+                headStatus: 201,
+                isRegression: false,
+              },
+            ],
+          },
+        },
+      ],
+    });
+    expect(container.textContent).toContain('Policy passed');
+    expect(container.querySelector('.notice')?.textContent).not.toContain('No changes triggered');
+    expect(container.querySelector('.notice--warn')?.textContent).toContain(
+      'Review HTTP status changes in Network.',
+    );
+    click(routeItems()[1]);
+    click(tabByLabel('Network'));
+    expect(container.querySelector('.status-transition')?.getAttribute('aria-label')).toBe(
+      '200 to 201',
+    );
   });
 
   it('shows both overflow measurements even when the class changed', () => {
