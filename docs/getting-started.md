@@ -19,7 +19,7 @@ Run one of these pairs of commands from your app's root directory. The first add
 ### pnpm
 
 ```bash
-pnpm add -D ui-review-kit@0.12.7
+pnpm add -D ui-review-kit@0.13.0
 pnpm dlx playwright@1.66.1 install chromium
 ```
 
@@ -28,13 +28,13 @@ pnpm dlx playwright@1.66.1 install chromium
 After installation, use `npx urk` wherever the examples use `pnpm exec urk`.
 
 ```bash
-npm install -D ui-review-kit@0.12.7
+npm install -D ui-review-kit@0.13.0
 npx playwright@1.66.1 install chromium
 ```
 
 ### Run once
 
-To leave your package files unchanged, follow the [one-time example](../README.md#compare-one-page). Install Chromium once for the required Playwright version. Run the CLI with `pnpm dlx ui-review-kit@0.12.7` or `npx ui-review-kit@0.12.7`. If the CLI requests another Chromium build, run the exact command it prints in the same environment.
+To leave your package files unchanged, follow the [one-time example](../README.md#compare-one-page). Install Chromium once for the required Playwright version. Run the CLI with `pnpm dlx ui-review-kit@0.13.0` or `npx ui-review-kit@0.13.0`. If the CLI requests another Chromium build, run the exact command it prints in the same environment.
 
 ### Before you run a check
 
@@ -46,9 +46,9 @@ To verify the browser installation, run `pnpm exec urk doctor`. If Chromium star
 
 Open the [original card](https://chaeho95.github.io/ui-review-kit/try/base/), [wider card](https://chaeho95.github.io/ui-review-kit/try/head/) and [card with the width restored](https://chaeho95.github.io/ui-review-kit/try/fixed/). Each should say "Team plan". Run the [two mobile comparisons](../README.md#try-a-mobile-review). Keep the base, viewport and policy the same and save each report in a separate folder. If the pages are unavailable, [run the order example locally](../README.md#try-the-order-summary).
 
-With ui-review-kit 0.12.7 from npm, `--fail-on visual` catches the width change. The source build also counts increased overflow under the default policy. Add `--json` to the second comparison and check `checks[0].visual.diffPixels`. The missing indicator accounts for 64 pixels even though the command exits with 0.
+The first comparison fails because the card now extends 145px past the edge instead of 5px. Add `--json` to the second comparison and check `checks[0].visual.diffPixels`. The missing indicator accounts for 64 pixels. The command exits with 0 and sets `checks[0].reviewRequired` to true.
 
-If `--help` lists `--expect-visible`, use `--expect-visible '#pricing'` for these hosted pages on `/`. For your own app, [choose a marker unique to the intended page](compare.md#verify-the-screen).
+Both commands use `--expect-visible '#pricing'` to verify the pricing page at `/`. For your own app, [choose a marker unique to the intended page](compare.md#verify-the-screen).
 
 ## Compare two running versions
 

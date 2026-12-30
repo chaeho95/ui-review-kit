@@ -47,7 +47,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: chaeho95/ui-review-kit@v0.12
+      - uses: chaeho95/ui-review-kit@v0.13
         id: review
         with:
           config: ui-review-kit.config.json
@@ -77,7 +77,7 @@ To post a summary on the PR, set `comment: 'true'`. Grant `pull-requests: write`
 Use this step when the runner can open both `/` and `/pricing` at the addresses below. For two deployed previews, replace the URLs. With explicit URLs and no local config, you can skip checkout. Use a runner with Node.js and npx available. The example enforces the default regression policy.
 
 ```yaml
-- uses: chaeho95/ui-review-kit@v0.12
+- uses: chaeho95/ui-review-kit@v0.13
   with:
     base-url: http://127.0.0.1:4173
     head-url: http://127.0.0.1:4174

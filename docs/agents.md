@@ -16,7 +16,7 @@ For CLI comparisons, add `--json --no-open` and keep stdout even if the process 
 
 For a comparison, `ok` describes the exit policy. Even on a pass, inspect both screenshots and read `checks[].visual.diffPixels`. A small change can fall below the visual threshold.
 
-The source build adds `checks[].reviewRequired`, `visual.belowThreshold` and `layout.overflowChanges`. The published 0.12.7 package omits these fields. If the MCP tool's input schema lists `expectVisible`, pass a [screen-specific selector](compare.md#verify-the-screen) and check for `expectedVisibleConfirmed: true`.
+If `checks[].reviewRequired` is true, look for `visual.belowThreshold`, `layout.overflowChanges`, capture warnings and HTTP status changes. To verify the page in an MCP comparison, pass a [screen-specific selector](compare.md#verify-the-screen) as `expectVisible` and check for `expectedVisibleConfirmed: true`.
 
 Read `nextSteps` before you edit the app. If a check has `captureWarnings`, verify that the screenshot shows the intended page and role. For example, a sign-in page can have a broken image that never appears on the dashboard. Restore the expected state and rerun that check before you fix the dashboard.
 
@@ -26,7 +26,7 @@ Only change the app if the user requests a fix. After an authorized edit, keep t
 
 ## Install the agent guide
 
-Version 0.12.7 includes a [guide](https://github.com/chaeho95/ui-review-kit/blob/v0.12.7/SKILL.md) and a source helper for agents. After you [install the package as a development dependency](getting-started.md#install), run this command at the root of your app.
+Version 0.13.0 includes a [guide](https://github.com/chaeho95/ui-review-kit/blob/v0.13.0/SKILL.md) and a source helper for agents. After you [install the package as a development dependency](getting-started.md#install), run this command at the root of your app.
 
 ```bash
 pnpm exec urk init --skill

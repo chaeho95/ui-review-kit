@@ -6,7 +6,7 @@
 
 ## Connect a client
 
-[Install Chromium](getting-started.md#install) where the server will run. Choose [Codex CLI](#codex-cli), [Claude Code](#claude-code) or [Antigravity CLI](#antigravity-cli). The commands below use pnpm to run ui-review-kit 0.12.7. If your app already has a local installation, you can [use the project's version](#use-the-version-of-your-project) instead.
+[Install Chromium](getting-started.md#install) where the server will run. Choose [Codex CLI](#codex-cli), [Claude Code](#claude-code) or [Antigravity CLI](#antigravity-cli). The commands below use pnpm to run ui-review-kit 0.13.0. If your app already has a local installation, you can [use the project's version](#use-the-version-of-your-project) instead.
 
 Register the server once. If you already see `ui-review-kit` in your client's server list, check its command and arguments before changing anything.
 
@@ -15,7 +15,7 @@ Register the server once. If you already see `ui-review-kit` in your client's se
 By default, [Codex CLI](https://developers.openai.com/codex/mcp/) stores MCP servers in `~/.codex/config.toml`.
 
 ```bash
-codex mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.12.7 mcp
+codex mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.13.0 mcp
 codex mcp list
 ```
 
@@ -26,7 +26,7 @@ Look for `ui-review-kit` in the list. Run `codex mcp get ui-review-kit` to inspe
 Run these commands from your project root. By default, [Claude Code](https://code.claude.com/docs/en/mcp) keeps the entry private to you in this project.
 
 ```bash
-claude mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.12.7 mcp
+claude mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.13.0 mcp
 claude mcp get ui-review-kit
 ```
 
@@ -37,7 +37,7 @@ Check the connection status, then [request a screenshot](#see-a-screenshot) in a
 [`agy mcp add`](https://antigravity.google/docs/mcp/) updates your global settings.
 
 ```bash
-agy mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.12.7 mcp
+agy mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.13.0 mcp
 agy mcp list
 ```
 
@@ -48,7 +48,7 @@ For a project-only setup, skip the global command and add the following entry to
   "mcpServers": {
     "ui-review-kit": {
       "command": "pnpm",
-      "args": ["dlx", "ui-review-kit@0.12.7", "mcp"]
+      "args": ["dlx", "ui-review-kit@0.13.0", "mcp"]
     }
   }
 }
@@ -98,9 +98,7 @@ Start a new session and [request a screenshot](#see-a-screenshot). Give the agen
 
 `compare_history` takes `reports`, two or more paths of `report.json` files from comparisons, oldest first. It returns the JSON of the [history command](reports.md#compare-report-history) with `nextSteps`, and it opens no browser.
 
-For `compare_urls` and `compare_git_ref`, check the tool's input schema before using `expectVisible`. The published 0.12.7 server lacks this option. Inspect both screenshots to confirm the page.
-
-To [require a visible element](compare.md#verify-the-screen) on both builds for every route, [build the CLI from source](development.md#generate-the-reports) through `pnpm run build`. In your client's server settings, use `node` as the command. Pass the absolute path to `packages/cli/dist/index.js` as the first argument and `mcp` as the second. Start a new session.
+For `compare_urls` and `compare_git_ref`, pass a CSS selector as `expectVisible` to [verify the screen](compare.md#verify-the-screen). Choose an element that appears only on the intended page. Each build must have exactly one match per route and viewport, and it must be visible before and after capture.
 
 ## See a screenshot
 
@@ -136,11 +134,12 @@ To see the changed pixels, first call `compare_urls` with both servers. Use a di
   "headUrl": "http://127.0.0.1:4174",
   "routes": ["/pricing"],
   "viewports": ["mobile"],
+  "expectVisible": "main.pricing-main",
   "out": ".ui-review-kit/mcp-compare"
 }
 ```
 
-If the schema lists `expectVisible`, you can add `"expectVisible": "main.pricing-main"` to the comparison above. Expect `checks[0].expectedVisibleConfirmed` to be true and `exitCode` to be 1 because of the demo regressions. A missing or ambiguous match returns a tool error. Check the sign-in state and selector before retrying.
+Expect `checks[0].expectedVisibleConfirmed` to be true and `exitCode` to be 1 because of the demo regressions. A missing, hidden or ambiguous match returns a tool error. Check the sign-in state and selector before retrying.
 
 Read `checks[0].visual.summary` and pass the comparison's `out` to `get_visual_diff`.
 
@@ -176,11 +175,11 @@ Keep the JSON indexes in the images directory with the PNGs. Each index maps the
 | `run_scenario`                | `results[].exitCode` and the `out` for each role                        |
 | `compare_history`             | `history[]` in the supplied order                                       |
 
-For comparisons, `ok` describes the exit policy. Check `checks[].visual.diffPixels` and any capture warnings even on a pass. The source build also returns `checks[].reviewRequired` for each comparison. A capture warning, a small pixel difference or an unexpected change in HTTP status can set it to true.
+For comparisons, `ok` describes the exit policy. Check `checks[].visual.diffPixels` and any capture warnings even on a pass. A capture warning, a small pixel difference or an unexpected change in HTTP status can set `checks[].reviewRequired` to true.
 
 Every tool except `get_visual_diff` declares an `outputSchema` and returns the same data in `structuredContent` and a text block. The schema names the main fields and allows others, so read it as a minimum. An error result has the text block only.
 
-Read the [agent guide](https://github.com/chaeho95/ui-review-kit/blob/v0.12.7/SKILL.md) for the repair loop and error codes.
+Read the [agent guide](https://github.com/chaeho95/ui-review-kit/blob/v0.13.0/SKILL.md) for the repair loop and error codes.
 
 ## Tool annotations
 

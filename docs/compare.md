@@ -82,12 +82,12 @@ Route checks:
 
 ## Verify the screen
 
-Two identical sign-in pages can pass a comparison. If your CLI lists `--expect-visible` in `--help`, require an element unique to the page on both builds. With ui-review-kit 0.12.7 from npm, check the screenshots manually.
+Two identical sign-in pages can pass a comparison. Use `--expect-visible` to require an element unique to the intended page on both builds.
 
-For the [local demo](development.md#run-two-servers-manually), leave both servers running and use the CLI built from source. From the repository root, check the pricing page for `<main class="pricing-main">`.
+For the [local demo](development.md#run-two-servers-manually), leave both servers running and check the pricing page for `<main class="pricing-main">`.
 
 ```bash
-node packages/cli/dist/index.js --no-config \
+pnpm dlx ui-review-kit@0.13.0 --no-config \
   --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 \
   --routes /pricing --viewports mobile --expect-visible 'main.pricing-main' \
   --out .ui-review-kit/pricing --no-open --json

@@ -4,15 +4,15 @@
 
 For a comparison, start with the changes that are new on head. For example, a banner that grows from 375px to 520px on a 375px viewport can trigger two findings. The screenshots differ, and the page now scrolls sideways. The new overflow alone triggers exit 1 under the default policy.
 
-| Area           | What the result lists                                                                             | Does it fail by default?                                            |
-| -------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Screenshots    | Changed pixels and areas, recolored parts, content that moved, a page that grew or shrank         | No, add `--fail-on visual`                                          |
-| Layout         | Content that runs past the edge of the screen, also inside a dialog, and images that did not load | Yes, for new issues. See [increased overflow](#layout-and-console). |
-| Console        | Errors, uncaught exceptions and hydration warnings                                                | Yes, for new errors                                                 |
-| Network        | Matching fetch and XHR responses that change from below 400 to 400 or higher                      | Yes                                                                 |
-| JSON responses | Top-level keys that an API added or removed                                                       | No                                                                  |
-| Accessibility  | Violations of the axe-core rules, and rules that a person has to check                            | No, add `--fail-on accessibility` to `audit`                        |
-| Design         | Headings no larger than the text, tight line spacing, uneven lists                                | No. Only `audit` lists these observations.                          |
+| Area           | What the result lists                                                                             | Does it fail by default?                                          |
+| -------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Screenshots    | Changed pixels and areas, recolored parts, content that moved, a page that grew or shrank         | No, add `--fail-on visual`                                        |
+| Layout         | Content that runs past the edge of the screen, also inside a dialog, and images that did not load | Yes, for new issues or [increased overflow](#layout-and-console). |
+| Console        | Errors, uncaught exceptions and hydration warnings                                                | Yes, for new errors                                               |
+| Network        | Matching fetch and XHR responses that change from below 400 to 400 or higher                      | Yes                                                               |
+| JSON responses | Top-level keys that an API added or removed                                                       | No                                                                |
+| Accessibility  | Violations of the axe-core rules, and rules that a person has to check                            | No, add `--fail-on accessibility` to `audit`                      |
+| Design         | Headings no larger than the text, tight line spacing, uneven lists                                | No. Only `audit` lists these observations.                        |
 
 `inspect` counts fetch and XHR responses with HTTP status codes of 400 or higher. A comparison lists requests that appear only in `head` under added requests. Their status codes alone don't trigger a network regression. A new console error from the same request can still fail the check.
 
@@ -116,11 +116,9 @@ When both PNG files contain identical bytes, the comparison decodes the image on
 
 ## Layout and console
 
-A page overflows when the document scroll width exceeds the viewport width. The collector reports up to ten overflowing elements. In ui-review-kit 0.12.7 from npm, an existing overflow can grow without triggering a new layout issue. Check both screenshots.
+A page overflows when the document scroll width exceeds the viewport width. The collector reports up to ten overflowing elements. It gives priority to distinct selectors, then fills the remaining places with repeated elements. A warning indicates that the comparison may miss a change outside that sample.
 
-The source build warns when more than ten elements overflow. It keeps one entry per selector first, then fills the remaining places with repeated elements. A warning means the comparison may miss a change outside that sample.
-
-The source build compares the measurements for each element. If a banner already extends 5px past the viewport and now extends 145px, the comparison counts one regression and reports both measurements. An unchanged or smaller overflow stays in the existing issues.
+If a banner already extends 5px past the viewport and now extends 145px, the comparison counts one regression and reports both measurements. An unchanged or smaller overflow stays in the existing issues.
 
 The comparison matches an element by its ID or its position among siblings of the same tag under the nearest ancestor with an ID. Without an ID it follows that path from the document root. A class change alone does not create a new issue. Inserting or reordering siblings can change the match. The comparison uses each element's own edges, so a wider neighbor does not make every overflow worse.
 
