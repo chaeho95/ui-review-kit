@@ -111,6 +111,9 @@ function observation(issue: LayoutIssue) {
   };
 }
 
+/** Edges are rounded to whole pixels, so a shift of a fraction can already show as one pixel. */
+const EDGE_TOLERANCE_PIXELS = 1;
+
 function compareOverflow(
   base: LayoutIssue,
   head: LayoutIssue,
@@ -132,8 +135,9 @@ function compareOverflow(
     const start = before[side];
     const end = after[side];
     if (start === undefined || end === undefined) return { change };
+    if (Math.abs(end - start) <= EDGE_TOLERANCE_PIXELS) continue;
     if (end < start) improved = true;
-    if (end > start) changes.push(`${side} from ${start}px to ${end}px`);
+    else changes.push(`${side} from ${start}px to ${end}px`);
   }
   change.status = changes.length ? 'worsened' : improved ? 'improved' : 'unchanged';
   return changes.length
