@@ -15,7 +15,7 @@ Follow this loop for every check.
 4. Report the evidence and any gaps. Edit the app only if the user requested a fix.
 5. After a fix, repeat the same check in a new output directory so you can compare both runs.
 
-This guide matches version 0.12.7. The published 0.12.7 package lacks the source build's screen check and `reviewRequired` field. Use `--expect-visible` only if the CLI lists it in `--help`. For MCP comparisons, check the tool's input schema for `expectVisible` first.
+This guide matches version 0.13.0. For URL and Git comparisons, use `--expect-visible` or the MCP argument `expectVisible` with a CSS selector unique to the intended screen. If you use an older CLI or MCP server, check its help or input schema first.
 
 The [MCP guide](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md) explains how to connect Codex CLI, Claude Code or Antigravity CLI and when to use each tool. [Design tokens and components](https://github.com/chaeho95/ui-review-kit/blob/main/docs/design-evidence.md) has the rules of the source helper and the policy format, and [Troubleshooting](https://github.com/chaeho95/ui-review-kit/blob/main/docs/troubleshooting.md) lists the causes of a failed run.
 
@@ -54,20 +54,20 @@ For a signed-in inspection, comparison or audit, pass `storageState` (a file pat
 }
 ```
 
-The JSON above is an `inspect_url` request. Without MCP, choose one matching command below. The first two commands need running servers. The third needs a trusted Vite checkout with a `dev` script, a local `main` branch and installed dependencies. Replace `/pricing` with a page that exists in your app. If the project has the matching CLI, use `pnpm exec urk` in place of `pnpm dlx ui-review-kit@0.12.7`.
+The JSON above is an `inspect_url` request. Without MCP, choose one matching command below. The first two commands need running servers. The third needs a trusted Vite checkout with a `dev` script, a local `main` branch and installed dependencies. Replace `/pricing` with a page that exists in your app. If the project has the matching CLI, use `pnpm exec urk` in place of `pnpm dlx ui-review-kit@0.13.0`.
 
 ```bash
 # One server
-pnpm dlx ui-review-kit@0.12.7 inspect http://127.0.0.1:3000 --no-config \
+pnpm dlx ui-review-kit@0.13.0 inspect http://127.0.0.1:3000 --no-config \
   --routes /pricing --viewports mobile --out .ui-review-kit/pricing --json
 
 # Two servers
-pnpm dlx ui-review-kit@0.12.7 \
+pnpm dlx ui-review-kit@0.13.0 \
   --no-config --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 \
   --routes /pricing --viewports mobile --out .ui-review-kit/compare --no-open --json
 
 # The working tree against a local Git ref
-pnpm dlx ui-review-kit@0.12.7 \
+pnpm dlx ui-review-kit@0.13.0 \
   --no-config --base-ref main \
   --serve-cmd "pnpm dev --host 127.0.0.1 --port {port} --strictPort" \
   --routes /pricing --viewports mobile --out .ui-review-kit/git --no-open --json
@@ -93,7 +93,7 @@ If a check has `captureWarnings`, confirm the expected screen and coverage befor
 
 For comparisons, `ok` reports the exit policy. Check `visual.diffPixels` even if `visual.changed` is false. A missing status dot can fall below the visual threshold.
 
-When the source build returns `checks[].reviewRequired`, read it even if `ok` is true. Check `visual.belowThreshold` for small changes and `network.otherStatusChanges` for unexpected HTTP responses. Only `expectedVisibleConfirmed: true` confirms that the requested element was visible on both builds. If absent, verify both screenshots yourself.
+Read `checks[].reviewRequired` even if `ok` is true. Check `visual.belowThreshold` for small changes and `network.otherStatusChanges` for unexpected HTTP responses. Only `expectedVisibleConfirmed: true` confirms that the requested element was visible on both builds. If absent, verify both screenshots yourself.
 
 On a comparison, read `checks[].visual.summary` to locate the largest change and tell whether the page changed size. Share the relevant local evidence path. Review screenshots and console output for private data first.
 
@@ -138,7 +138,7 @@ For MCP, read `code`, `message` and `hint` in the first error text block. Retry 
 | `NAVIGATION_FAILED`   | Check the URL and server response time. Adjust `--timeout` if the page needs more time.                              |
 | `SERVER_START_FAILED` | Read the server output. Check the Git ref, port and readiness path. Use `--base-setup-cmd` for base dependencies.    |
 | `CONFIG_ERROR`        | Check JSON keys and types. Use `--no-config` to isolate CLI options.                                                 |
-| `INVALID_ARGS`        | Check the tool schema or run `pnpm dlx ui-review-kit@0.12.7 --help`. For a storage state file, save the state again. |
+| `INVALID_ARGS`        | Check the tool schema or run `pnpm dlx ui-review-kit@0.13.0 --help`. For a storage state file, save the state again. |
 | `RUNTIME_ERROR`       | Read the hint. For `Failed to capture`, check for stalled fonts or scripts before raising `--timeout`.               |
 
 ## Review sign-in and role-specific screens

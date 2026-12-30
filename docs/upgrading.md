@@ -2,7 +2,7 @@
 
 # Upgrade notes
 
-## Upgrade to 0.12.7
+## Upgrade to 0.13.0
 
 New to the CLI? [Install it and run your first check](getting-started.md). If you already use it, run `pnpm exec urk --version` in your project before updating. For migrations from [0.11](#results-that-can-differ) or [0.10](#changes-in-0110), read the changes that affect your workflow before comparing old and new results.
 
@@ -10,7 +10,7 @@ Updating the project dependency leaves version numbers in one-time commands, MCP
 
 | Entry point                            | What to update                                                                                                       |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Project dependency                     | Run `pnpm add -D ui-review-kit@0.12.7` and check `pnpm exec urk --version`. Install the requested browser if needed. |
+| Project dependency                     | Run `pnpm add -D ui-review-kit@0.13.0` and check `pnpm exec urk --version`. Install the requested browser if needed. |
 | One-time command or pinned MCP command | Update the version in `dlx` or `npx`. Restart the MCP client after changing its entry.                               |
 | Local MCP installation                 | Verify the registered Node.js and CLI paths. Restart the client.                                                     |
 | Copied agent guide                     | Review and preserve local edits before `pnpm exec urk init --skill --force` replaces files.                          |
@@ -18,9 +18,14 @@ Updating the project dependency leaves version numbers in one-time commands, MCP
 
 After updating, run `pnpm exec urk doctor` in the same shell. If the only warning concerns the [agent guide](agents.md#install-the-agent-guide), you can still run comparisons. Rerun a familiar route in a fresh `--out` folder. Check the route and account in both screenshots, then compare the result with the previous run.
 
-Version 0.12.7 keeps the exit codes, JSON fields, report schema `0.1` and option, MCP tool and action input names from 0.12.0.
+The `v0.13` action follows patch releases on that line unless you override the CLI version or path. A workflow pinned to `v0.12` stays on 0.12. Review the changes below before switching to `chaeho95/ui-review-kit@v0.13`.
 
-The `v0.12` action follows patch releases on that line unless you override the CLI version or path. A workflow pinned to `v0.11` stays on 0.11. Review [results that can differ](#results-that-can-differ) before switching to `chaeho95/ui-review-kit@v0.12`.
+### What changed in 0.13.0
+
+- **Default exit policy.** If a card goes from 5px to 145px past the right edge, the default comparison now exits with 1. Version 0.12.7 treated it as an existing issue. Renaming a class alone no longer creates a new issue. Check [how the comparison matches elements](checks.md#layout-and-console) if a list changed order.
+- **Screen checks.** Use [`--expect-visible`](compare.md#verify-the-screen) or `expectVisible` in MCP comparisons to catch two identical sign-in pages. If the selector is missing, hidden or ambiguous, the CLI exits with 2 and MCP returns a tool error.
+- **Reports.** In CLI JSON and MCP comparisons, read `checks[].reviewRequired` even on exit 0. Older responses lack this field. The saved report still uses schema `0.1`. Read [overflow measurements](checks.md#layout-and-console) from `results[].overflowChanges` when present.
+- **Video.** The collector waits for the first frame after rewinding to reduce differences caused by an earlier frame.
 
 ### What changed in 0.12.7
 

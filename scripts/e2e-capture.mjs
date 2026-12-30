@@ -191,6 +191,31 @@ function startServer(variant) {
       response.end('<body style="margin:0">' + card.repeat(10) + (showTotal ? total : ''));
       return;
     }
+    if (pathname.startsWith('/sample/')) {
+      const head = variant === 'head';
+      const card = (width, id = '') =>
+        `<div ${id ? `id="${id}"` : 'class="card"'} style="width:${width}px;height:2px"></div>`;
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.write('<!DOCTYPE html><body style="margin:0">');
+      if (pathname === '/sample/dialog') {
+        // The total displaces the dialog child from the page sample. The dialog still reports it.
+        response.end(
+          card(380).repeat(9) +
+            '<section role="dialog" style="position:fixed;top:50px;left:0;width:375px;height:50px">' +
+            card(head ? 520 : 380) +
+            '</section>' +
+            card(380, 'total'),
+        );
+      } else {
+        const cards = Array.from({ length: 11 }, (_, index) => {
+          const grows = pathname === '/sample/growth' && head && index === 10;
+          const width = head && index === 0 ? 375 : grows ? 520 : 380;
+          return card(width, pathname === '/sample/classes' ? '' : 'item' + (index + 1));
+        });
+        response.end(cards.join(''));
+      }
+      return;
+    }
     if (pathname === '/overflow-growth' || pathname === '/renamed') {
       const changed = variant === 'head';
       const width = changed && pathname === '/overflow-growth' ? 520 : 380;
@@ -548,6 +573,36 @@ test('captures pages in a stable and complete state', { concurrency }, async (t)
     }
   });
 
+  part('fixing the first overflow reveals an existing eleventh item', async () => {
+    const { results } = await runReview({
+      baseUrl: origin,
+      headUrl: headOrigin,
+      viewports: [{ name: 'mobile', width: 375, height: 812 }],
+      routes: ['/sample/ids', '/sample/classes', '/sample/growth', '/sample/dialog'],
+    });
+    const [ids, classes, growth, dialog] = results;
+    for (const result of [ids, classes]) {
+      assert.deepEqual(result.newLayoutIssues, [], result.route);
+      assert.equal(
+        result.overflowChanges.filter((change) => change.status === 'resolved').length,
+        1,
+      );
+    }
+    for (const [result, selector] of [
+      [growth, 'div#item11'],
+      [dialog, 'div.card'],
+    ]) {
+      assert.deepEqual(
+        result.newLayoutIssues.map((issue) => issue.selector),
+        [selector],
+        result.route,
+      );
+      const change = result.overflowChanges.find((item) => item.status === 'worsened');
+      assert.equal(change?.base?.right, 5, result.route);
+      assert.equal(change?.head?.right, 145, result.route);
+    }
+  });
+
   part('expected screen before and after each capture', async (browser) => {
     const options = {
       baseUrl: origin,
@@ -726,6 +781,7 @@ test('captures pages in a stable and complete state', { concurrency }, async (t)
       {
         type: 'horizontal-overflow',
         selector: 'div#sheet',
+        overflow: { left: 0, right: 245 },
         detail: 'Dialog content right edge (620px) exceeds viewport width (375px)',
       },
     ]);
@@ -745,6 +801,7 @@ test('captures pages in a stable and complete state', { concurrency }, async (t)
       {
         type: 'horizontal-overflow',
         selector: 'div#shifted',
+        overflow: { left: 80, right: 0 },
         detail: 'Dialog content left edge (-80px) is outside the viewport width (375px)',
       },
     ]);

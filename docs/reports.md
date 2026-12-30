@@ -87,9 +87,9 @@ A run replaces the results of the last run in the same directory, and only after
 
 For scripts and agents, `--json` returns the suggested actions in `nextSteps`. Each check also includes a description of the visual change in `visual.summary`.
 
-An 8 by 8 pixel status indicator can disappear without reaching the visual threshold. In the [second mobile comparison](getting-started.md#from-the-sample-to-your-app), check `checks[0].visual.diffPixels` even though `visual.changed` is false. This works with ui-review-kit 0.12.7 from npm.
+An 8 by 8 pixel status indicator can disappear without reaching the visual threshold. In the [second mobile comparison](getting-started.md#from-the-sample-to-your-app), check `checks[0].visual.diffPixels` even though `visual.changed` is false.
 
-In the source build's `--json` output, `checks[].reviewRequired` flags evidence worth checking even with exit code 0. The missing indicator sets `visual.belowThreshold` to true. For requests, `network.otherStatusChanges` lists HTTP changes outside the regression policy, such as 403 to 200. A check without `expectedVisibleConfirmed` did not [verify a screen marker](compare.md#verify-the-screen).
+In CLI `--json` and MCP comparison results, `checks[].reviewRequired` flags evidence worth checking even with exit code 0. The missing indicator sets `visual.belowThreshold` to true. For requests, `network.otherStatusChanges` lists HTTP changes outside the regression policy, such as 403 to 200. A check without `expectedVisibleConfirmed` did not [verify a screen marker](compare.md#verify-the-screen).
 
 For a failed comparison, start with `nextSteps`. This excerpt shows three fields from a pricing check.
 
@@ -116,7 +116,7 @@ Inspect writes screenshots and an image index. Use `--out` to keep separate runs
 For the [order example](../README.md#check-the-fix), run this from the directory that contains both reports. Look at the second entry. Its `delta.layoutIssues` should be `-1`.
 
 ```bash
-pnpm dlx ui-review-kit@0.12.7 history .ui-review-kit/first/report.json .ui-review-kit/restored/report.json
+pnpm dlx ui-review-kit@0.13.0 history .ui-review-kit/first/report.json .ui-review-kit/restored/report.json
 ```
 
 Keep comparison reports in separate output directories. For example, if you ran the [banner exercise](development.md#change-one-rule-and-check-again), compare the files it created.

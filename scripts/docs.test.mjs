@@ -128,10 +128,36 @@ test('the npm homepage opens the same guide as the README', () => {
   assert.ok(read('README.md').includes(`](${homepage})`));
 });
 
+test('the action and first-run apps use the CLI release in the guide', () => {
+  const action = read('action.yml').match(/^ {2}version:\n(?: {4}.*\n)*? {4}default: (.+)$/m);
+  assert.equal(action?.[1], version);
+  const minor = version.split('.').slice(0, 2).join('.');
+  const uses = [...read('docs/ci.md').matchAll(/uses: chaeho95\/ui-review-kit@(\S+)/g)];
+  assert.ok(uses.length > 0);
+  for (const [, tag] of uses) assert.equal(tag, 'v' + minor);
+  for (const app of ['vite', 'next']) {
+    const manifest = JSON.parse(read('examples/first-run/' + app + '/package.json.example'));
+    assert.equal(manifest.devDependencies['ui-review-kit'], version);
+  }
+  assert.ok(read('SKILL.md').includes('This guide matches version ' + version + '.'));
+});
+
 test('the mobile walkthrough links to each generated preview', async () => {
   const { pricingPreviews } = await import('./build-demo-report.mjs');
   const guide = read('docs/getting-started.md');
-  for (const file of Object.keys(pricingPreviews())) {
+  const previews = pricingPreviews();
+  const commands = read('README.md')
+    .split('\n')
+    .filter((line) => line.includes('$demo/'));
+  assert.equal(commands.length, 2);
+  for (const [index, target] of ['head', 'fixed'].entries()) {
+    const command = commands[index];
+    assert.ok(command.includes('--base "$demo/base/" --head "$demo/' + target + '/"'));
+    assert.ok(command.includes("--expect-visible '#pricing'"));
+    assert.ok(!command.includes('--fail-on'), 'The walkthrough demonstrates the default policy');
+  }
+  for (const [file, html] of Object.entries(previews)) {
+    assert.equal(html.match(/id="pricing"/g)?.length, 1, file);
     const url = homepage + file.replace(/index\.html$/, '');
     assert.ok(guide.includes(`](${url})`), url);
   }
@@ -141,7 +167,15 @@ test('the CLI and MCP screen checks use the pricing demo landmark', () => {
   const demo = read('examples/demo-app/src/main.ts');
   assert.equal(demo.match(/<main class="pricing-main">/g)?.length, 1);
   assert.match(read('docs/compare.md'), /--expect-visible 'main\.pricing-main'/);
-  assert.match(read('docs/mcp.md'), /"expectVisible": "main\.pricing-main"/);
+  const examples = Array.from(
+    read('docs/mcp.md').matchAll(/^```json\n([\s\S]*?)\n```$/gm),
+    ([, text]) => JSON.parse(text),
+  );
+  const comparison = examples.find((example) => example.baseUrl && example.headUrl);
+  assert.equal(comparison?.expectVisible, 'main.pricing-main');
+  for (const file of ['docs/mcp.md', 'docs/agents.md']) {
+    assert.match(read(file), /ui-review-kit 0\.13\.0 or later/, file);
+  }
 });
 
 test('the README is a summary that links to every guide', () => {

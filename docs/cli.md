@@ -2,7 +2,7 @@
 
 # Commands and options
 
-After a [local install](getting-started.md#install), run `pnpm exec urk` in your project. In an npm project, use `npx urk` after installing `ui-review-kit`. For a one-time run, use the full package name, for example `pnpm dlx ui-review-kit@0.12.7 --help`.
+After a [local install](getting-started.md#install), run `pnpm exec urk` in your project. In an npm project, use `npx urk` after installing `ui-review-kit`. For a one-time run, use the full package name, for example `pnpm dlx ui-review-kit@0.13.0 --help`.
 
 The table uses `urk` for brevity. Replace `URL`, `REF` and the other uppercase arguments with your values. Quote server commands that contain spaces.
 
@@ -90,7 +90,7 @@ The tables below give defaults and details. A [config file](configuration.md) ca
 | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
 | `--color-scheme`                    | `light`  | Ask each page for its `light` or `dark` theme                                                                      |
 | `--scroll-page`, `--no-scroll-page` | Off      | Scroll down and back to trigger lazy loading, up to 60 screens                                                     |
-| `--expect-visible`                  | Off      | [Require one visible match](compare.md#verify-the-screen) on both builds. Version 0.12.7 lacks this flag.          |
+| `--expect-visible`                  | Off      | [Require one visible match](compare.md#verify-the-screen) on both builds. For URL and Git comparisons only.        |
 | `--mask`                            | None     | Cover comma-separated CSS selectors in screenshots. Layout checks still see those elements                         |
 | `--timeout`                         | 15000 ms | The limit for each navigation and each screenshot                                                                  |
 | `--concurrency`                     | 2        | The number of checks at the same time. A comparison loads base and head together. Use 1 to load one page at a time |
