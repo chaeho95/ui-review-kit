@@ -13,7 +13,7 @@ Compare the same page on two running builds in Chromium. One local HTML report s
 
 [PR #250](https://github.com/chaeho95/ui-review-kit/pull/250) shows how to catch a total pushed off the screen and check the fix. Try a harder case on these sample pages. A plan card already sticks out by 5px on mobile. One edit makes it 145px too wide and hides the green status indicator.
 
-Run each command separately with Node.js 20 or later, pnpm and a POSIX shell. The first comparison should exit with **1**.
+Run each command separately with Node.js 20 or later, pnpm and a POSIX shell. The first comparison should exit with **1**. In ui-review-kit 0.12.7, `--fail-on visual` catches the wider card even though the original already overflows.
 
 ```bash
 pnpm dlx playwright@1.66.1 install chromium
@@ -92,7 +92,7 @@ A CSS fix can clear one issue while the check still fails. Open the [pricing dem
 | Check       | What to look for                                                         | Default comparison                                                     |
 | ----------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
 | Screenshots | Pixels, colors, movement and page size                                   | Review changes. Add `--fail-on visual` to fail on counted differences. |
-| Layout      | Horizontal overflow and broken images                                    | Fails on new issues and increased overflow                             |
+| Layout      | Horizontal overflow and broken images                                    | Fails on new issues. The source build also flags increased overflow.   |
 | Console     | Errors, uncaught exceptions and hydration warnings                       | Fails on new errors                                                    |
 | Network     | Matching fetch or XHR responses that move from below 400 to 400 or above | Fails on those transitions                                             |
 | JSON        | Added or removed top-level keys                                          | For review                                                             |

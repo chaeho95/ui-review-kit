@@ -15,7 +15,9 @@ Follow this loop for every check.
 4. Report the evidence and any gaps. Edit the app only if the user requested a fix.
 5. After a fix, repeat the same check in a new output directory so you can compare both runs.
 
-This guide matches version 0.12.7. The [MCP guide](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md) explains how to connect Codex CLI, Claude Code or Antigravity CLI and when to use each tool. [Design tokens and components](https://github.com/chaeho95/ui-review-kit/blob/main/docs/design-evidence.md) has the rules of the source helper and the policy format, and [Troubleshooting](https://github.com/chaeho95/ui-review-kit/blob/main/docs/troubleshooting.md) lists the causes of a failed run.
+This guide matches version 0.12.7. The published 0.12.7 package lacks the source build's screen check and `reviewRequired` field. Use `--expect-visible` only if the CLI lists it in `--help`. For MCP comparisons, check the tool's input schema for `expectVisible` first.
+
+The [MCP guide](https://github.com/chaeho95/ui-review-kit/blob/main/docs/mcp.md) explains how to connect Codex CLI, Claude Code or Antigravity CLI and when to use each tool. [Design tokens and components](https://github.com/chaeho95/ui-review-kit/blob/main/docs/design-evidence.md) has the rules of the source helper and the policy format, and [Troubleshooting](https://github.com/chaeho95/ui-review-kit/blob/main/docs/troubleshooting.md) lists the causes of a failed run.
 
 If the CLI or the browser does not start, run `pnpm exec urk doctor --json` and follow `checks[].fix`. When `doctor` reports a guide for another version, ask the user before you run `pnpm exec urk init --skill --force`, because it replaces local edits.
 
@@ -79,7 +81,7 @@ For inspections and comparisons, `--json` writes one summary object to stdout. K
 
 | CLI exit | Interpretation                                                                        |
 | -------- | ------------------------------------------------------------------------------------- |
-| `0`      | The policy passed. Check `reviewRequired` on each comparison before accepting it.     |
+| `0`      | The policy passed. Verify the screen and review any differences.                      |
 | `1`      | The policy failed. Look up the affected route and viewport in `checks`.               |
 | `2`      | The run failed. Read `error.code`, `error.message` and `error.hint` before you retry. |
 
@@ -89,7 +91,9 @@ An MCP check can return `ok: false` with a completed report. When the tool retur
 
 If a check has `captureWarnings`, confirm the expected screen and coverage before you change the app. A failed repeat capture leaves stability unknown. An unreadable JSON response skips the key comparison. A crawl warning means you may need to list child routes explicitly. A warning about the storage state, HTTP 401 or 403 requests, a dismissed native dialog or a new tab means the screenshot may not show the intended state. Two identical sign-in screens pass a comparison, so look at the screenshot.
 
-For comparisons, `ok` reports the exit policy. Read `checks[].reviewRequired` even when `ok` is true. If `visual.belowThreshold` is true, inspect the diff for small changes such as a missing status dot. Review `network.otherStatusChanges` for unexpected HTTP responses. Only `expectedVisibleConfirmed: true` confirms that the requested element was visible on both builds. If absent, verify the screen yourself.
+For comparisons, `ok` reports the exit policy. Check `visual.diffPixels` even if `visual.changed` is false. A missing status dot can fall below the visual threshold.
+
+When the source build returns `checks[].reviewRequired`, read it even if `ok` is true. Check `visual.belowThreshold` for small changes and `network.otherStatusChanges` for unexpected HTTP responses. Only `expectedVisibleConfirmed: true` confirms that the requested element was visible on both builds. If absent, verify both screenshots yourself.
 
 On a comparison, read `checks[].visual.summary` to locate the largest change and tell whether the page changed size. Share the relevant local evidence path. Review screenshots and console output for private data first.
 

@@ -87,7 +87,11 @@ A run replaces the results of the last run in the same directory, and only after
 
 For scripts and agents, `--json` returns the suggested actions in `nextSteps`. Each check also includes a description of the visual change in `visual.summary`.
 
-For a comparison, `checks[].reviewRequired` flags evidence worth checking even with exit code 0. For example, an 8 by 8 pixel status indicator can disappear without reaching the visual threshold. In that case, `visual.changed` is false, `visual.belowThreshold` is true and `visual.diffPixels` tells you how many pixels differ. `network.otherStatusChanges` lists HTTP changes outside the regression policy, such as 403 to 200. A check without `expectedVisibleConfirmed` did not [verify a screen marker](compare.md#verify-the-screen).
+An 8 by 8 pixel status indicator can disappear without reaching the visual threshold. In the [second mobile comparison](getting-started.md#from-the-sample-to-your-app), check `checks[0].visual.diffPixels` even though `visual.changed` is false. This works with ui-review-kit 0.12.7 from npm.
+
+In the source build's `--json` output, `checks[].reviewRequired` flags evidence worth checking even with exit code 0. The missing indicator sets `visual.belowThreshold` to true. For requests, `network.otherStatusChanges` lists HTTP changes outside the regression policy, such as 403 to 200. A check without `expectedVisibleConfirmed` did not [verify a screen marker](compare.md#verify-the-screen).
+
+For a failed comparison, start with `nextSteps`. This excerpt shows three fields from a pricing check.
 
 ```json
 {
@@ -101,7 +105,7 @@ For a comparison, `checks[].reviewRequired` flags evidence worth checking even w
 }
 ```
 
-The example shows three fields from `--json`. Read `checks[0]` in that output and `results[0]` in the saved `report.json`. Both describe the first route and viewport. For the total number of new layout issues, read `summary.newLayoutIssues`. The corresponding change between two saved reports is `delta.layoutIssues` in `history`.
+Read `checks[0]` in the `--json` output and `results[0]` in the saved `report.json`. Both describe the first route and viewport. For the total number of new layout issues, read `summary.newLayoutIssues`. The corresponding change between two saved reports is `delta.layoutIssues` in `history`.
 
 Inspect writes screenshots and an image index. Use `--out` to keep separate runs in different directories. The last run replaces the files of an earlier one. A new run removes the PNGs that its previous run wrote for checks that no longer exist. It leaves every other file in `images/` alone. Review page content and console messages before you share a report.
 

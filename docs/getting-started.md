@@ -44,9 +44,11 @@ To verify the browser installation, run `pnpm exec urk doctor`. If Chromium star
 
 ## From the sample to your app
 
-In the [mobile example](../README.md#try-a-mobile-review), open the three pages before running the commands. Each should say "Team plan". The first comparison uses the original card and the wider version. Keep the base, viewport and policy the same when you compare the version with the width restored. Save each report in a separate folder. If the hosts are unavailable, [run the order example locally](../README.md#try-the-order-summary).
+Open the [original card](https://chaeho95.github.io/ui-review-kit/try/base/), [wider card](https://chaeho95.github.io/ui-review-kit/try/head/) and [card with the width restored](https://chaeho95.github.io/ui-review-kit/try/fixed/). Each should say "Team plan". Run the [two mobile comparisons](../README.md#try-a-mobile-review). Keep the base, viewport and policy the same and save each report in a separate folder. If the pages are unavailable, [run the order example locally](../README.md#try-the-order-summary).
 
-The sample uses `--fail-on visual` so the width change also fails with 0.12.7. The source build additionally counts increased overflow under the default policy and reports the remaining 64 pixels with `--json`. Check `urk --help` for `--expect-visible` before using that flag. For the sample choose `#pricing`. In your app, [choose a marker unique to the intended page](compare.md#verify-the-screen).
+With ui-review-kit 0.12.7 from npm, `--fail-on visual` catches the width change. The source build also counts increased overflow under the default policy. Add `--json` to the second comparison and check `checks[0].visual.diffPixels`. The missing indicator accounts for 64 pixels even though the command exits with 0.
+
+If `--help` lists `--expect-visible`, use `--expect-visible '#pricing'` for these hosted pages on `/`. For your own app, [choose a marker unique to the intended page](compare.md#verify-the-screen).
 
 ## Compare two running versions
 

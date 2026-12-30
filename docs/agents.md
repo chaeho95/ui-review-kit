@@ -14,7 +14,9 @@ On the demo, expect a 375px viewport, a banner that extends 157px past its right
 
 For CLI comparisons, add `--json --no-open` and keep stdout even if the process exits with code 1. For MCP, read `ok` and `checks` for inspections and comparisons, `results[]` for each role in a scenario and `history[]` for saved comparisons. A check can finish and fail its policy. A tool error sets `isError` and includes a recovery hint.
 
-For a comparison, `ok` describes the exit policy. Read `checks[].reviewRequired` before accepting a pass. Look at `visual.belowThreshold` for small changes and `layout.overflowChanges` for each element's measurements. When available, pass a screen-specific selector as `expectVisible` and check for `expectedVisibleConfirmed: true`. If that field is absent, the comparison has no positive confirmation from this option.
+For a comparison, `ok` describes the exit policy. Even on a pass, inspect both screenshots and read `checks[].visual.diffPixels`. A small change can fall below the visual threshold.
+
+The source build adds `checks[].reviewRequired`, `visual.belowThreshold` and `layout.overflowChanges`. The published 0.12.7 package omits these fields. If the MCP tool's input schema lists `expectVisible`, pass a [screen-specific selector](compare.md#verify-the-screen) and check for `expectedVisibleConfirmed: true`.
 
 Read `nextSteps` before you edit the app. If a check has `captureWarnings`, verify that the screenshot shows the intended page and role. For example, a sign-in page can have a broken image that never appears on the dashboard. Restore the expected state and rerun that check before you fix the dashboard.
 

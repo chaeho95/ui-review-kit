@@ -82,14 +82,20 @@ Route checks:
 
 ## Verify the screen
 
-Two identical sign-in pages can pass a comparison. This option requires a build that lists `--expect-visible` in `--help`. Version 0.12.7 does not include it. If your pricing page has a unique element such as `<main id="pricing">`, require it on both builds. Replace the URLs and selector with ones from your app.
+Two identical sign-in pages can pass a comparison. If your CLI lists `--expect-visible` in `--help`, require an element unique to the page on both builds. With ui-review-kit 0.12.7 from npm, check the screenshots manually.
+
+For the [local demo](development.md#run-two-servers-manually), leave both servers running and use the CLI built from source. From the repository root, check the pricing page for `<main class="pricing-main">`.
 
 ```bash
-pnpm exec urk --no-config --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 \
-  --routes /pricing --viewports mobile --expect-visible '#pricing' --out .ui-review-kit/pricing
+node packages/cli/dist/index.js --no-config \
+  --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 \
+  --routes /pricing --viewports mobile --expect-visible 'main.pricing-main' \
+  --out .ui-review-kit/pricing --no-open --json
 ```
 
-This works with URL and Git comparisons. Each route and viewport must match exactly one element on each build. Playwright waits for it to become visible within `--timeout` and checks it around each capture. A missing, hidden or ambiguous match stops the run with exit code 2, even with `--fail-on none`. Discard older reports in the output folder. With `--json`, a successful check includes `expectedVisibleConfirmed: true`.
+Expect `checks[0].expectedVisibleConfirmed` to be true. The demo still exits with code 1 because the head build has deliberate regressions.
+
+This option works with URL and Git comparisons. Each route and viewport must match exactly one element on each build. Playwright waits for it to become visible within `--timeout` and checks it around each capture. A missing, hidden or ambiguous match stops the run with exit code 2, even with `--fail-on none`. Discard older reports in the output folder.
 
 Choose a marker that appears only when the right screen is ready. A shared navigation bar can appear on the wrong screen, and a visible element can still be covered. If each role or route needs a different selector, use separate runs or [role scenarios](scenarios.md). Without the flag, check the screenshots and capture warnings yourself.
 

@@ -58,12 +58,12 @@ For a comparison, `--fail-on none` can return 0 even when the report lists a reg
 
 Use the table that matches your command. A flag from another mode can stop the run with code 2.
 
-| Mode             | Options specific to this mode                                                                |
-| ---------------- | -------------------------------------------------------------------------------------------- |
-| `inspect`        | A positional URL or `--url`. Use `--fail-on regressions` or `--fail-on none`.                |
-| URL comparison   | `--base` and `--head`                                                                        |
-| Git comparison   | `--base-ref`, `--serve-cmd`, `--base-setup-cmd`, `--ready-path` and `--ready-timeout`        |
-| Both comparisons | `--open`, `--no-open`, `--markdown-out`, `--visual-min-region-pixels` and `--fail-on visual` |
+| Mode             | Options specific to this mode                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `inspect`        | A positional URL or `--url`. Use `--fail-on regressions` or `--fail-on none`.                                    |
+| URL comparison   | `--base` and `--head`                                                                                            |
+| Git comparison   | `--base-ref`, `--serve-cmd`, `--base-setup-cmd`, `--ready-path` and `--ready-timeout`                            |
+| Both comparisons | `--open`, `--no-open`, `--markdown-out`, `--visual-min-region-pixels`, `--fail-on visual` and `--expect-visible` |
 
 `inspect --fail-on visual` is invalid. When a shared config sets `failOn` to `visual`, `inspect` uses `regressions` instead. Only inspections and comparisons accept `--no-config`. [Other commands](#options-of-the-other-commands) have separate option lists.
 
@@ -90,7 +90,7 @@ The tables below give defaults and details. A [config file](configuration.md) ca
 | ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
 | `--color-scheme`                    | `light`  | Ask each page for its `light` or `dark` theme                                                                      |
 | `--scroll-page`, `--no-scroll-page` | Off      | Scroll down and back to trigger lazy loading, up to 60 screens                                                     |
-| `--expect-visible`                  | Off      | [Require one visible match](compare.md#verify-the-screen) for a CSS selector on both builds (comparisons only)     |
+| `--expect-visible`                  | Off      | [Require one visible match](compare.md#verify-the-screen) on both builds. Version 0.12.7 lacks this flag.          |
 | `--mask`                            | None     | Cover comma-separated CSS selectors in screenshots. Layout checks still see those elements                         |
 | `--timeout`                         | 15000 ms | The limit for each navigation and each screenshot                                                                  |
 | `--concurrency`                     | 2        | The number of checks at the same time. A comparison loads base and head together. Use 1 to load one page at a time |
