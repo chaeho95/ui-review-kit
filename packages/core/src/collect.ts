@@ -84,7 +84,7 @@ export type CollectedPageData = {
   capturedUrl: string;
   screenshot: Buffer;
   layoutIssues: LayoutIssue[];
-  omittedOverflowPaths?: string[];
+  omittedOverflows?: LayoutIssue[];
   consoleIssues: ConsoleMessage[];
   networkRequests: NetworkRequestSummary[];
   /** HTTP status of the main document at capture time. */
@@ -438,7 +438,7 @@ type Mask = { selector: string; locator: Locator };
 
 type PageState = {
   layoutIssues: LayoutIssue[];
-  omittedOverflowPaths?: string[];
+  omittedOverflows?: LayoutIssue[];
   /** Content that the screenshot cannot show. */
   warnings: string[];
   maskRects: PixelRect[];
@@ -470,6 +470,22 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
     const viewportWidth = window.innerWidth;
     const scrollWidth = document.documentElement.scrollWidth;
     // Classes can change during a refactor or be shared by several siblings.
+    // Index siblings once per parent. A long row of identical cards would otherwise
+    // scan the same preceding siblings for every overflow beyond the sample.
+    const positions = new Map<Element, number>();
+    const position = (element: Element) => {
+      const parent = element.parentElement;
+      if (!parent) return 1;
+      if (!positions.has(element)) {
+        const counts = new Map<string, number>();
+        for (const child of parent.children) {
+          const index = (counts.get(child.localName) ?? 0) + 1;
+          positions.set(child, index);
+          counts.set(child.localName, index);
+        }
+      }
+      return positions.get(element) ?? 1;
+    };
     const identity = (element: Element) => {
       const selector = buildSelector(element);
       const path: string[] = [];
@@ -478,53 +494,47 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
           path.push(`${node.localName}#${node.id}`);
           break;
         }
-        let index = 1;
-        for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) {
-          if (prev.localName === node.localName) index++;
-        }
-        path.push(`${node.localName}:${index}`);
+        path.push(`${node.localName}:${position(node)}`);
       }
       const elementPath = path.reverse().join('>');
       return elementPath === selector ? { selector } : { selector, elementPath };
     };
     const reported = new Set<Element>();
-    const omitted: string[] = [];
+    const omitted = new Map<Element, LayoutIssue>();
     let truncated = false;
     if (scrollWidth > viewportWidth) {
-      // Keep one place per selector before filling the remaining slots with siblings.
-      // A long list of cards must not hide a different control later in the page.
+      // Prefer distinct selectors, then fill the sample with repeated elements.
+      // Keep the other measurements in case the opposite build samples a different row.
       const limit = 10;
       const distinct = new Set<string>();
-      const candidates: { element: Element; rect: DOMRect; repeated: boolean }[] = [];
-      let found = 0;
+      const candidates: { element: Element; rect: DOMRect; preferred: boolean }[] = [];
       for (const element of document.querySelectorAll('body *')) {
         const rect = element.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0 || rect.right <= viewportWidth + 1) continue;
-        if (++found > limit) truncated = true;
-        if (distinct.size === limit) break;
         const selector = buildSelector(element);
-        const repeated = distinct.has(selector);
-        if (repeated && found > limit) continue;
-        distinct.add(selector);
-        candidates.push({ element, rect, repeated });
+        const preferred = distinct.size < limit && !distinct.has(selector);
+        if (preferred) distinct.add(selector);
+        candidates.push({ element, rect, preferred });
       }
+      truncated = candidates.length > limit;
       let remaining = limit - distinct.size;
-      for (const { element, rect, repeated } of candidates) {
-        const key = identity(element);
-        if (repeated && remaining-- <= 0) {
-          omitted.push(key.elementPath ?? key.selector);
-          continue;
-        }
-        reported.add(element);
-        issues.push({
+      for (const { element, rect, preferred } of candidates) {
+        const issue: LayoutIssue = {
           type: 'horizontal-overflow',
-          ...key,
+          ...identity(element),
           overflow: {
             left: rect.left < -1 ? -Math.round(rect.left) : 0,
             right: Math.round(rect.right) - viewportWidth,
           },
           detail: `Element right edge (${Math.round(rect.right)}px) exceeds viewport width (${viewportWidth}px; scrollWidth=${scrollWidth}px)`,
-        });
+        };
+        if (!preferred && remaining === 0) {
+          omitted.set(element, issue);
+          continue;
+        }
+        if (!preferred) remaining--;
+        reported.add(element);
+        issues.push(issue);
       }
 
       if (reported.size === 0) {
@@ -579,10 +589,16 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
         if (clipped) continue;
         wide.push(part);
         if (reported.has(part)) continue;
+        // A dialog can report an element outside the document sample.
+        omitted.delete(part);
         const left = `left edge (${Math.round(rect.left)}px)`;
         issues.push({
           type: 'horizontal-overflow',
           ...identity(part),
+          overflow: {
+            left: pastLeft ? -Math.round(rect.left) : 0,
+            right: pastRight ? Math.round(rect.right) - viewportWidth : 0,
+          },
           detail: pastRight
             ? `Dialog content right edge (${Math.round(rect.right)}px) exceeds viewport width (${viewportWidth}px)${pastLeft ? ` and its ${left} is outside it` : ''}`
             : `Dialog content ${left} is outside the viewport width (${viewportWidth}px)`,
@@ -646,7 +662,7 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
       }
     }
 
-    return { issues, clippedBelow, omitted, truncated };
+    return { issues, clippedBelow, omitted: Array.from(omitted.values()), truncated };
   });
 
   const warnings = await page
@@ -694,7 +710,7 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
   warnings.push(...clippedBelow);
   if (truncated)
     warnings.push(
-      'Only 10 overflowing elements are shown. Check the page for additional overflow.',
+      'The page has more than 10 overflowing elements. Check the page for additional overflow.',
     );
 
   const maskRects: PixelRect[] = [];
@@ -734,7 +750,7 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
     layoutIssues,
     warnings,
     maskRects,
-    ...(omitted.length ? { omittedOverflowPaths: omitted } : {}),
+    ...(omitted.length ? { omittedOverflows: omitted } : {}),
   };
 }
 
@@ -1144,7 +1160,7 @@ export async function collectPageSnapshot(
       capturedUrl: compared.url,
       screenshot: compared.screenshot,
       layoutIssues: state.layoutIssues,
-      ...(state.omittedOverflowPaths ? { omittedOverflowPaths: state.omittedOverflowPaths } : {}),
+      ...(state.omittedOverflows ? { omittedOverflows: state.omittedOverflows } : {}),
       consoleIssues: compared.consoleIssues,
       networkRequests,
       ...(shownStatus !== undefined ? { documentStatus: shownStatus } : {}),

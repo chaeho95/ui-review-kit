@@ -21,7 +21,7 @@ import {
   mergeCaptureWarnings,
 } from './diff.js';
 import { addressRemover } from './own-address.js';
-import type { ReviewReport, RouteDiffResult, ViewportPreset } from './types.js';
+import type { LayoutIssue, ReviewReport, RouteDiffResult, ViewportPreset } from './types.js';
 import { DEFAULT_VIEWPORTS } from './viewports.js';
 import {
   DEFAULT_VISUAL_MIN_REGION_PIXELS,
@@ -64,15 +64,40 @@ type ReviewTask = {
   routeHeadUrl: string;
 };
 
-// A sibling displaced by the reporting limit did not appear or disappear on the page.
-function comparableLayout(side: CollectedPageData, other: CollectedPageData) {
-  const omitted = other.omittedOverflowPaths;
-  if (!omitted) return side.layoutIssues;
-  return side.layoutIssues.filter(
-    (issue) =>
-      issue.type !== 'horizontal-overflow' ||
-      !omitted.includes(issue.elementPath ?? issue.selector),
-  );
+// The ten-element samples can shift after a fix. Pair a displaced element with
+// its actual measurement on the other build, without adding unchanged rows.
+function comparableLayout(base: CollectedPageData, head: CollectedPageData) {
+  const align = (
+    extra: LayoutIssue[] | undefined,
+    sample: LayoutIssue[],
+    opposite: LayoutIssue[],
+  ) => {
+    if (!extra?.length) return [sample, opposite] as const;
+    const key = (issue: LayoutIssue) => issue.elementPath ?? issue.selector;
+    const visible = new Map(
+      opposite
+        .filter((issue) => issue.type === 'horizontal-overflow')
+        .map((issue) => [key(issue), issue]),
+    );
+    const keep = [...sample];
+    const skip = new Set<LayoutIssue>();
+    for (const issue of extra) {
+      const match = visible.get(key(issue));
+      if (!match) continue;
+      if (
+        issue.overflow?.left === match.overflow?.left &&
+        issue.overflow?.right === match.overflow?.right
+      ) {
+        skip.add(match);
+      } else {
+        keep.push(issue);
+      }
+    }
+    return [keep, opposite.filter((issue) => !skip.has(issue))] as const;
+  };
+  const [left, right] = align(base.omittedOverflows, base.layoutIssues, head.layoutIssues);
+  const [after, before] = align(head.omittedOverflows, right, left);
+  return [before, after] as const;
 }
 
 export async function runReview(options: RunReviewOptions): Promise<ReviewReport> {
@@ -187,8 +212,7 @@ export async function runReview(options: RunReviewOptions): Promise<ReviewReport
         head: addressRemover(headSite, headSnapshot.capturedUrl),
       };
       const { newLayoutIssues, existingLayoutIssues, overflowChanges } = diffLayoutIssues(
-        comparableLayout(baseSnapshot, headSnapshot),
-        comparableLayout(headSnapshot, baseSnapshot),
+        ...comparableLayout(baseSnapshot, headSnapshot),
         own,
       );
       const { newConsoleIssues, existingConsoleIssues } = diffConsoleIssues(

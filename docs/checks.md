@@ -116,7 +116,7 @@ When both PNG files contain identical bytes, the comparison decodes the image on
 
 ## Layout and console
 
-A page overflows when the document scroll width exceeds the viewport width. The collector reports up to ten overflowing elements. It gives priority to distinct selectors, then fills the remaining places with repeated elements. A warning indicates that the comparison may miss a change outside that sample.
+A page overflows when the document scroll width exceeds the viewport width. Each build samples up to ten overflowing elements, prioritizing distinct selectors. If a fix brings an existing overflow into the sample, the comparison checks its previous width before calling it new. A dialog can add findings outside this sample. A warning means a change outside both samples can still go unnoticed.
 
 If a banner already extends 5px past the viewport and now extends 145px, the comparison counts one regression and reports both measurements. An unchanged or smaller overflow stays in the existing issues.
 

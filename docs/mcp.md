@@ -98,6 +98,8 @@ Start a new session and [request a screenshot](#see-a-screenshot). Give the agen
 
 `compare_history` takes `reports`, two or more paths of `report.json` files from comparisons, oldest first. It returns the JSON of the [history command](reports.md#compare-report-history) with `nextSteps`, and it opens no browser.
 
+`expectVisible` requires ui-review-kit 0.13.0 or later on the MCP server. If your client starts an older version, upgrade it or check both screenshots manually.
+
 For `compare_urls` and `compare_git_ref`, pass a CSS selector as `expectVisible` to [verify the screen](compare.md#verify-the-screen). Choose an element that appears only on the intended page. Each build must have exactly one match per route and viewport, and it must be visible before and after capture.
 
 ## See a screenshot

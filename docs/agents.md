@@ -16,7 +16,9 @@ For CLI comparisons, add `--json --no-open` and keep stdout even if the process 
 
 For a comparison, `ok` describes the exit policy. Even on a pass, inspect both screenshots and read `checks[].visual.diffPixels`. A small change can fall below the visual threshold.
 
-If `checks[].reviewRequired` is true, look for `visual.belowThreshold`, `layout.overflowChanges`, capture warnings and HTTP status changes. To verify the page in an MCP comparison, pass a [screen-specific selector](compare.md#verify-the-screen) as `expectVisible` and check for `expectedVisibleConfirmed: true`.
+If `checks[].reviewRequired` is true, look for `visual.belowThreshold`, `layout.overflowChanges`, capture warnings and HTTP status changes.
+
+The MCP server needs ui-review-kit 0.13.0 or later for `expectVisible`. On earlier versions, inspect both screenshots manually. To verify the page in an MCP comparison, pass a [screen-specific selector](compare.md#verify-the-screen) as `expectVisible` and check for `expectedVisibleConfirmed: true`.
 
 Read `nextSteps` before you edit the app. If a check has `captureWarnings`, verify that the screenshot shows the intended page and role. For example, a sign-in page can have a broken image that never appears on the dashboard. Restore the expected state and rerun that check before you fix the dashboard.
 

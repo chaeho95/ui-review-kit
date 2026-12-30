@@ -173,6 +173,9 @@ test('the CLI and MCP screen checks use the pricing demo landmark', () => {
   );
   const comparison = examples.find((example) => example.baseUrl && example.headUrl);
   assert.equal(comparison?.expectVisible, 'main.pricing-main');
+  for (const file of ['docs/mcp.md', 'docs/agents.md']) {
+    assert.match(read(file), /ui-review-kit 0\.13\.0 or later/, file);
+  }
 });
 
 test('the README is a summary that links to every guide', () => {
