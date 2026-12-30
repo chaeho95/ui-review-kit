@@ -132,8 +132,9 @@ describe('render-html', () => {
       detail: '125px beyond the right edge',
       overflow: { left: 0, right: 125 },
     };
-    check.newLayoutIssues = [{ ...issue, elementPath }];
-    check.existingLayoutIssues = [{ ...issue, elementPath }];
+    const identity = { elementPath, occurrence: { index: 1, count: 2 } };
+    check.newLayoutIssues = [{ ...issue, ...identity }];
+    check.existingLayoutIssues = [{ ...issue, ...identity }];
     check.overflowChanges = [
       {
         status: 'worsened',

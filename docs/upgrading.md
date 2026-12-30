@@ -20,6 +20,10 @@ After updating, run `pnpm exec urk doctor` in the same shell. If the only warnin
 
 The `v0.13` action follows patch releases on that line unless you override the CLI version or path. A workflow pinned to `v0.12` stays on 0.12. Review the changes below before switching to `chaeho95/ui-review-kit@v0.13`.
 
+### Changes after 0.13.0
+
+- **Inserted elements.** A banner added above a card that was already too wide no longer turns the unchanged overflow into a new issue. Version 0.13.0 exited with 1 in this case. Read [how the comparison matches elements](checks.md#layout-and-console).
+
 ### What changed in 0.13.0
 
 - **Default exit policy.** If a card goes from 5px to 145px past the right edge, the default comparison now exits with 1. Version 0.12.7 treated it as an existing issue. Renaming a class alone no longer creates a new issue. Check [how the comparison matches elements](checks.md#layout-and-console) if a list changed order.

@@ -216,6 +216,24 @@ function startServer(variant) {
       }
       return;
     }
+    if (pathname.startsWith('/inserted/')) {
+      const head = variant === 'head';
+      const banner = head ? '<div class="banner">Sale today</div>' : '';
+      const card = (width) => `<div class="card" style="width:${width}px">Card</div>`;
+      const cards = {
+        '/inserted/one': [card(400)],
+        '/inserted/list': [card(400), card(500)],
+        '/inserted/growth': [card(head ? 520 : 380)],
+        '/inserted/other': head ? [card(300), card(400)] : [card(400), card(300)],
+        // The sample of ten holds another card on each side.
+        '/inserted/sample': Array.from({ length: 12 }, (_, index) =>
+          card(head && index === 0 ? 375 : 400 + index * 10),
+        ),
+      }[pathname];
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.end(`<body style="margin:0">${banner}${cards.join('')}</body>`);
+      return;
+    }
     if (pathname === '/overflow-growth' || pathname === '/renamed') {
       const changed = variant === 'head';
       const width = changed && pathname === '/overflow-growth' ? 520 : 380;
@@ -547,6 +565,22 @@ test('captures pages in a stable and complete state', { concurrency }, async (t)
     assert.match(growth.newLayoutIssues[0].detail, /5px.*145px/);
     assert.equal(renamed.newLayoutIssues.length, 0);
     assert.equal(renamed.screenshots.diffPixels, 0);
+  });
+
+  part('a sibling inserted before an existing overflow', async () => {
+    const { results } = await runReview({
+      baseUrl: origin,
+      headUrl: headOrigin,
+      viewports: [{ name: 'mobile', width: 375, height: 812 }],
+      routes: ['one', 'list', 'sample', 'growth', 'other'].map((name) => `/inserted/${name}`),
+    });
+    const [one, list, sample, growth, other] = results;
+    for (const result of [one, list, sample])
+      assert.deepEqual(result.newLayoutIssues, [], result.route);
+    assert.equal(growth.newLayoutIssues.length, 1);
+    assert.match(growth.newLayoutIssues[0].detail, /5px.*145px/);
+    // The first card is fixed and the second one breaks, so this is a real regression.
+    assert.equal(other.newLayoutIssues.length, 1);
   });
 
   part('a repeated card cannot hide a different overflowing element', async () => {
