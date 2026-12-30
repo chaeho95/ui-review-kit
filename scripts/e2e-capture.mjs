@@ -225,6 +225,22 @@ function startServer(variant) {
         '/inserted/list': [card(400), card(500)],
         '/inserted/growth': [card(head ? 520 : 380)],
         '/inserted/other': head ? [card(300), card(400)] : [card(400), card(300)],
+        // The sections change places. The card of the first one is fixed and the other one breaks.
+        '/inserted/sections': (head
+          ? [
+              ['offers', 400],
+              ['plans', 300],
+            ]
+          : [
+              ['plans', 400],
+              ['offers', 300],
+            ]
+        ).map(([id, width]) => `<section id="${id}">${card(width)}</section>`),
+        // The other section gets a card of its own, which does not concern this one.
+        '/inserted/elsewhere': [
+          `<section id="offers">${card(300).repeat(head ? 2 : 1)}</section>`,
+          `<section id="plans">${banner}${card(400)}</section>`,
+        ],
         // The sample of ten holds another card on each side.
         '/inserted/sample': Array.from({ length: 12 }, (_, index) =>
           card(head && index === 0 ? 375 : 400 + index * 10),
@@ -572,15 +588,18 @@ test('captures pages in a stable and complete state', { concurrency }, async (t)
       baseUrl: origin,
       headUrl: headOrigin,
       viewports: [{ name: 'mobile', width: 375, height: 812 }],
-      routes: ['one', 'list', 'sample', 'growth', 'other'].map((name) => `/inserted/${name}`),
+      routes: ['one', 'list', 'sample', 'elsewhere', 'growth', 'other', 'sections'].map(
+        (name) => `/inserted/${name}`,
+      ),
     });
-    const [one, list, sample, growth, other] = results;
-    for (const result of [one, list, sample])
+    const [one, list, sample, elsewhere, growth, other, sections] = results;
+    for (const result of [one, list, sample, elsewhere])
       assert.deepEqual(result.newLayoutIssues, [], result.route);
     assert.equal(growth.newLayoutIssues.length, 1);
     assert.match(growth.newLayoutIssues[0].detail, /5px.*145px/);
     // The first card is fixed and the second one breaks, so this is a real regression.
     assert.equal(other.newLayoutIssues.length, 1);
+    assert.equal(sections.newLayoutIssues.length, 1);
   });
 
   part('a repeated card cannot hide a different overflowing element', async () => {

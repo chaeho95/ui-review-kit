@@ -14,8 +14,11 @@ export type LayoutIssue = {
   detail: string;
   /** Class-independent identity when the display selector alone cannot identify the element. */
   elementPath?: string;
-  /** Place among all elements of the page with the same selector. Absent for an element with an ID. */
-  occurrence?: { index: number; count: number };
+  /**
+   * Place among the elements with the same selector below the nearest ancestor with an ID, or in
+   * the whole page without one. Absent for an element with an ID.
+   */
+  occurrence?: { scope?: string; index: number; count: number };
   /** Pixels beyond each edge of the viewport, independent of wider siblings. */
   overflow?: { left: number; right: number };
 };

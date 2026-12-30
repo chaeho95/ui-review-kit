@@ -58,15 +58,16 @@ const elementKey = (issue: LayoutIssue) => issue.elementPath ?? issue.selector;
 
 /**
  * Finds the base finding of the same element for each overflow on head. An inserted sibling moves
- * the position of every element after it, so the place among equal selectors decides first. It only
- * counts when both pages have the same number of these elements. The position decides the rest.
+ * the position of every element after it, so the place among equal selectors below the same ID decides
+ * first. It only counts when both builds have the same number of these elements. The position decides
+ * the rest.
  */
 export function matchOverflows(
   base: LayoutIssue[],
   head: LayoutIssue[],
 ): Map<LayoutIssue, LayoutIssue> {
   const place = ({ selector, occurrence }: LayoutIssue) =>
-    occurrence && JSON.stringify([selector, occurrence.index, occurrence.count]);
+    occurrence && JSON.stringify([selector, occurrence.scope, occurrence.index, occurrence.count]);
   const pairs = new Map<LayoutIssue, LayoutIssue>();
   const paired = new Set<LayoutIssue>();
   for (const key of [place, elementKey]) {
