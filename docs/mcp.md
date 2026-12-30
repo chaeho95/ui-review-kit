@@ -6,7 +6,7 @@
 
 ## Connect a client
 
-[Install Chromium](getting-started.md#install) where the server will run. Choose [Codex CLI](#codex-cli), [Claude Code](#claude-code) or [Antigravity CLI](#antigravity-cli). The commands below use pnpm to run ui-review-kit 0.13.0. If your app already has a local installation, you can [use the project's version](#use-the-version-of-your-project) instead.
+[Install Chromium](getting-started.md#install) where the server will run. Choose [Codex CLI](#codex-cli), [Claude Code](#claude-code) or [Antigravity CLI](#antigravity-cli). The commands below use pnpm to run ui-review-kit 0.13.1. If your app already has a local installation, you can [use the project's version](#use-the-version-of-your-project) instead.
 
 Register the server once. If you already see `ui-review-kit` in your client's server list, check its command and arguments before changing anything.
 
@@ -15,7 +15,7 @@ Register the server once. If you already see `ui-review-kit` in your client's se
 By default, [Codex CLI](https://developers.openai.com/codex/mcp/) stores MCP servers in `~/.codex/config.toml`.
 
 ```bash
-codex mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.13.0 mcp
+codex mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.13.1 mcp
 codex mcp list
 ```
 
@@ -26,7 +26,7 @@ Look for `ui-review-kit` in the list. Run `codex mcp get ui-review-kit` to inspe
 Run these commands from your project root. By default, [Claude Code](https://code.claude.com/docs/en/mcp) keeps the entry private to you in this project.
 
 ```bash
-claude mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.13.0 mcp
+claude mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.13.1 mcp
 claude mcp get ui-review-kit
 ```
 
@@ -37,7 +37,7 @@ Check the connection status, then [request a screenshot](#see-a-screenshot) in a
 [`agy mcp add`](https://antigravity.google/docs/mcp/) updates your global settings.
 
 ```bash
-agy mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.13.0 mcp
+agy mcp add ui-review-kit -- pnpm dlx ui-review-kit@0.13.1 mcp
 agy mcp list
 ```
 
@@ -48,7 +48,7 @@ For a project-only setup, skip the global command and add the following entry to
   "mcpServers": {
     "ui-review-kit": {
       "command": "pnpm",
-      "args": ["dlx", "ui-review-kit@0.13.0", "mcp"]
+      "args": ["dlx", "ui-review-kit@0.13.1", "mcp"]
     }
   }
 }
@@ -181,7 +181,7 @@ For comparisons, `ok` describes the exit policy. Check `checks[].visual.diffPixe
 
 Every tool except `get_visual_diff` declares an `outputSchema` and returns the same data in `structuredContent` and a text block. The schema names the main fields and allows others, so read it as a minimum. An error result has the text block only.
 
-Read the [agent guide](https://github.com/chaeho95/ui-review-kit/blob/v0.13.0/SKILL.md) for the repair loop and error codes.
+Read the [agent guide](https://github.com/chaeho95/ui-review-kit/blob/v0.13.1/SKILL.md) for the repair loop and error codes.
 
 ## Tool annotations
 

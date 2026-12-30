@@ -116,7 +116,7 @@ Inspect writes screenshots and an image index. Use `--out` to keep separate runs
 For the [order example](../README.md#check-the-fix), run this from the directory that contains both reports. Look at the second entry. Its `delta.layoutIssues` should be `-1`.
 
 ```bash
-pnpm dlx ui-review-kit@0.13.0 history .ui-review-kit/first/report.json .ui-review-kit/restored/report.json
+pnpm dlx ui-review-kit@0.13.1 history .ui-review-kit/first/report.json .ui-review-kit/restored/report.json
 ```
 
 Keep comparison reports in separate output directories. For example, if you ran the [banner exercise](development.md#change-one-rule-and-check-again), compare the files it created.

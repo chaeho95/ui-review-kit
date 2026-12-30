@@ -28,7 +28,7 @@ Only change the app if the user requests a fix. After an authorized edit, keep t
 
 ## Install the agent guide
 
-Version 0.13.0 includes a [guide](https://github.com/chaeho95/ui-review-kit/blob/v0.13.0/SKILL.md) and a source helper for agents. After you [install the package as a development dependency](getting-started.md#install), run this command at the root of your app.
+Version 0.13.1 includes a [guide](https://github.com/chaeho95/ui-review-kit/blob/v0.13.1/SKILL.md) and a source helper for agents. After you [install the package as a development dependency](getting-started.md#install), run this command at the root of your app.
 
 ```bash
 pnpm exec urk init --skill
