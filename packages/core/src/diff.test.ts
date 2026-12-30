@@ -16,7 +16,7 @@ import {
   mergeCaptureWarnings,
 } from './diff.js';
 import { addressRemover } from './own-address.js';
-import type { RouteDiffResult } from './types.js';
+import type { LayoutIssue, RouteDiffResult } from './types.js';
 
 function makeRouteResult(overrides: Partial<RouteDiffResult> = {}): RouteDiffResult {
   return {
@@ -305,6 +305,140 @@ describe('console classification and fingerprinting', () => {
 });
 
 describe('layout deduplication', () => {
+  const overflow = (edge: number, selector = 'main', width = edge): LayoutIssue => ({
+    type: 'horizontal-overflow',
+    selector,
+    detail: `Element right edge (${edge}px) exceeds viewport width (375px; scrollWidth=${width}px)`,
+  });
+
+  it('fails when an existing overflow grows even without a counted visual change', () => {
+    const before = overflow(380);
+    const after = overflow(520);
+    const diff = diffLayoutIssues([before], [after]);
+    expect(computeSummary([makeRouteResult(diff)])).toMatchObject({
+      status: 'fail',
+      newLayoutIssues: 1,
+    });
+    expect(diff.existingLayoutIssues).toEqual([]);
+    expect(diff.newLayoutIssues[0]?.detail).toContain('5px to 145px');
+    expect(diff.overflowChanges).toEqual([
+      {
+        status: 'worsened',
+        match: 'selector',
+        base: { selector: 'main', left: 0, right: 5 },
+        head: { selector: 'main', left: 0, right: 145 },
+      },
+    ]);
+    expect(after).toEqual(overflow(520));
+  });
+
+  it('measures the element, not a wider sibling, and ignores unchanged or reduced spill', () => {
+    const before = overflow(400);
+    for (const after of [overflow(400, 'main', 600), overflow(380)]) {
+      expect(diffLayoutIssues([before], [after])).toMatchObject({
+        newLayoutIssues: [],
+        existingLayoutIssues: [after],
+      });
+    }
+    expect(diffLayoutIssues([before], []).newLayoutIssues).toEqual([]);
+  });
+
+  it('does not count a class rename twice or merge separate elements with the same class', () => {
+    const a = { ...overflow(380, 'div.old'), elementPath: 'div:1' };
+    const b = { ...overflow(380, 'div.old'), elementPath: 'div:2' };
+    const same = { ...a, selector: 'div.new' };
+    const worse = { ...b, ...overflow(520, 'div.new') };
+    const added = { ...same, elementPath: 'div:3' };
+    const diff = diffLayoutIssues([a, b], [same, worse, added, added]);
+    expect(diff.existingLayoutIssues).toEqual([same]);
+    expect(diff.newLayoutIssues).toHaveLength(2);
+    expect(diff.newLayoutIssues[0]?.detail).toContain('5px to 145px');
+    expect(diff.newLayoutIssues[1]).toEqual(added);
+    expect(diff.overflowChanges).toMatchObject([
+      {
+        status: 'unchanged',
+        match: 'elementPath',
+        base: { selector: 'div.old', right: 5 },
+        head: { selector: 'div.new', right: 5 },
+      },
+      { status: 'worsened', base: { right: 5 }, head: { right: 145 } },
+      { status: 'new', match: 'none', head: { right: 5 } },
+    ]);
+  });
+
+  it('records reduced and removed overflow without inventing a measurement for a missing element', () => {
+    const base = overflow(520);
+    expect(diffLayoutIssues([base], [overflow(380)]).overflowChanges).toMatchObject([
+      { status: 'improved', base: { right: 145 }, head: { right: 5 } },
+    ]);
+    expect(diffLayoutIssues([base], []).overflowChanges).toEqual([
+      { status: 'resolved', match: 'none', base: { selector: 'main', left: 0, right: 145 } },
+    ]);
+  });
+
+  it('marks missing measurements and unpaired legacy selectors as uncertain', () => {
+    const before = overflow(380, 'main.old');
+    const unknown = { ...before, detail: 'Missing measurements' };
+    const diff = diffLayoutIssues([unknown], [before]);
+    expect(diff.overflowChanges).toEqual([
+      {
+        status: 'uncertain',
+        match: 'selector',
+        base: { selector: 'main.old' },
+        head: { selector: 'main.old', left: 0, right: 5 },
+      },
+    ]);
+    const renamed = diffLayoutIssues([before], [overflow(380, 'main.new')]);
+    expect(renamed.overflowChanges).toMatchObject([
+      { status: 'uncertain', match: 'none', head: { selector: 'main.new' } },
+      { status: 'uncertain', match: 'none', base: { selector: 'main.old' } },
+    ]);
+  });
+
+  it('respects distinct IDs and avoids guessing when the capture has no element path', () => {
+    const a = overflow(380, 'main.old');
+    const b = overflow(380, 'main.new');
+    expect(diffLayoutIssues([a], [b]).newLayoutIssues).toEqual([b]);
+    expect(diffLayoutIssues([a], [a, b]).newLayoutIssues).toEqual([b]);
+    const other = overflow(380, 'main#second');
+    expect(diffLayoutIssues([overflow(380, 'main#first')], [other]).newLayoutIssues).toEqual([
+      other,
+    ]);
+  });
+
+  it('uses measured edges when a class is added to an element with an ID', () => {
+    const base: LayoutIssue = {
+      type: 'horizontal-overflow',
+      selector: 'div#total',
+      detail: 'Order total',
+      overflow: { left: 0, right: 5 },
+    };
+    const same = { ...base, selector: 'div#total.wide', elementPath: 'div#total' };
+    expect(diffLayoutIssues([base], [same]).existingLayoutIssues).toEqual([same]);
+    const moved = { ...same, overflow: { left: 7, right: 2 } };
+    const diff = diffLayoutIssues([base], [moved]);
+    expect(diff.newLayoutIssues[0]?.detail).toContain('left from 0px to 7px');
+  });
+
+  it('compares document overflow and each side of a dialog independently', () => {
+    const issue = (detail: string): LayoutIssue => ({ ...overflow(380), detail });
+    const document = (width: number) =>
+      issue(`Document scrollWidth (${width}px) exceeds viewport width (375px)`);
+    const dialog = (left: number) =>
+      issue(`Dialog content left edge (-${left}px) is outside the viewport width (375px)`);
+    const both = issue(
+      'Dialog content right edge (480px) exceeds viewport width (375px) and its left edge (-30px) is outside it',
+    );
+    for (const [base, head] of [
+      [document(380), document(395)],
+      [dialog(5), dialog(20)],
+      [both, dialog(45)],
+    ]) {
+      expect(diffLayoutIssues([base], [head]).newLayoutIssues).toHaveLength(1);
+      expect(diffLayoutIssues([head], [head]).existingLayoutIssues).toEqual([head]);
+    }
+  });
+
   it('deduplicates layout issues by type and selector', () => {
     const base = [
       { type: 'horizontal-overflow' as const, selector: 'div.legacy', detail: 'old overflow' },

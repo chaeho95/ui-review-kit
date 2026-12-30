@@ -72,6 +72,7 @@ describe('ui-review-kit CLI', () => {
     const helpOutput = out.join('\n');
     expect(helpOutput).toContain('Usage: ui-review-kit');
     expect(helpOutput).toContain('--markdown-out <path>');
+    expect(helpOutput).toContain('--expect-visible <css>');
     expect(helpOutput).toContain('--config, -c <path>');
     expect(helpOutput).toContain('--no-config');
     expect(helpOutput).toContain('ui-review-kit.config.json');
@@ -555,6 +556,7 @@ describe('ui-review-kit CLI', () => {
 
     let capturedHeaders: Record<string, string> | undefined;
     let capturedStorageState: string | undefined;
+    let capturedSelector: string | undefined;
     let capturedMask: string[] | undefined;
     let capturedConcurrency: number | undefined;
 
@@ -572,6 +574,8 @@ describe('ui-review-kit CLI', () => {
         'Cookie: session=top-secret-cookie',
         '--storage-state',
         'auth.json',
+        '--expect-visible',
+        '  #private-marker  ',
         '--mask',
         '.clock,.ad',
         '--concurrency',
@@ -589,6 +593,7 @@ describe('ui-review-kit CLI', () => {
         runReviewFn: async (opts) => {
           capturedHeaders = opts.headers;
           capturedStorageState = opts.storageState;
+          capturedSelector = opts.expectVisible;
           capturedMask = opts.mask;
           capturedConcurrency = opts.concurrency;
           return {
@@ -637,6 +642,7 @@ describe('ui-review-kit CLI', () => {
       Cookie: 'session=top-secret-cookie',
     });
     expect(capturedStorageState).toBe(storagePath);
+    expect(capturedSelector).toBe('#private-marker');
     expect(capturedMask).toEqual(['.clock', '.ad']);
     expect(capturedConcurrency).toBe(3);
 
@@ -647,6 +653,7 @@ describe('ui-review-kit CLI', () => {
     for (const content of [stdoutJson, reportJson, reportHtml]) {
       expect(content).not.toContain('super-secret-token');
       expect(content).not.toContain('top-secret-cookie');
+      expect(content).not.toContain('private-marker');
     }
   });
 

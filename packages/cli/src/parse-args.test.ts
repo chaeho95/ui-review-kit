@@ -5,6 +5,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { CliUsageError, parseCliArgs, parseColorScheme } from './parse-args.js';
 
 describe('parseCliArgs', () => {
+  it('reads one CSS selector for every comparison without splitting it at commas', () => {
+    const selector = 'main :is(h1, h2)[data-page="pricing"]';
+    for (const args of [
+      ['--base', 'http://localhost:1', '--head', 'http://localhost:2'],
+      ['--base-ref', 'main', '--serve-cmd', 'serve {port}'],
+    ]) {
+      const parse = (...options: string[]) => parseCliArgs([...args, '--no-config', ...options]);
+      expect(parse()).not.toHaveProperty('expectVisible');
+      expect(parse('--expect-visible', ` ${selector} `)).toMatchObject({ expectVisible: selector });
+      expect(parse(`--expect-visible=${selector}`)).toMatchObject({ expectVisible: selector });
+      for (const value of ['', '  ', '--json'])
+        expect(() => parse('--expect-visible', value)).toThrow(/--expect-visible.*requires/);
+    }
+  });
+
   it('reads --color-scheme for inspect and compare and rejects other values', () => {
     const url = 'http://localhost:3000';
     for (const args of [

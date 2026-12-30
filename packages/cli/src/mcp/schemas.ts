@@ -64,9 +64,19 @@ export const inspectUrlInputSchema = {
     .describe('Output directory for PNG screenshots (default: ".ui-review-kit").'),
 };
 
+const expectVisible = z
+  .string()
+  .trim()
+  .min(1)
+  .optional()
+  .describe(
+    'CSS selector for an element unique to the expected screen. It must be visible on every route in both builds.',
+  );
+
 export const compareUrlsInputSchema = {
   baseUrl: z.string().min(1).describe('Base environment http:// or https:// URL.'),
   headUrl: z.string().min(1).describe('Head environment http:// or https:// URL.'),
+  expectVisible,
   routes: z
     .array(z.string().min(1))
     .optional()
@@ -178,6 +188,7 @@ export const compareGitRefInputSchema = {
     .optional()
     .describe('Local server startup timeout in milliseconds (default: 30000).'),
   routes: z.array(z.string().min(1)).optional().describe('Routes to compare (default: ["/"]).'),
+  expectVisible,
   colorScheme: z
     .enum(['light', 'dark'])
     .optional()

@@ -19,7 +19,7 @@ cd ui-review-kit
 
 ### Generate the reports
 
-The script prefers ports 4173 and 4174 and can choose free ports if those are busy. If your shell sets `NODE_ENV` globally, run `unset NODE_ENV` in this POSIX terminal before installing and building. Use these commands at the repository root.
+The script prefers ports 4173 and 4174 and can choose free ports if those are busy. The viewer build can run in a test job. Install development dependencies before running the commands. Use these commands at the repository root.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -166,11 +166,13 @@ Start the CI workflow manually to run this check twice after the standard suite.
 
 ## Troubleshoot a fresh checkout
 
-| Symptom                                                     | What to do                                                                                                                                                                          |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Failed to resolve entry for package "@ui-review-kit/core"` | Build the core package with `pnpm --filter @ui-review-kit/core build`, then run `pnpm test`. For a full check, `pnpm run check` already builds core before running tests.           |
-| `act is not a function` in viewer tests                     | Check for `NODE_ENV=production`. Run `NODE_ENV=test pnpm run check` in a POSIX shell. React's production build omits this test helper.                                              |
-| `The viewer bundle contains the development sample report.` | Check for `NODE_ENV=test` in your build environment. Run `(unset NODE_ENV && pnpm run build)` in a POSIX shell. The size check rejects the sample even if you raise the byte limit. |
+Run `pnpm test` at the repository root for the tests alone. It builds core before the CLI imports it. The full `pnpm run check` reuses the core build from type checking. A worker can run either command first, even if there is no `dist` directory yet.
+
+| Symptom                                                     | What to do                                                                                                                                                                    |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Failed to resolve entry for package "@ui-review-kit/core"` | For a filtered CLI test, run `pnpm --filter @ui-review-kit/core build` first or use `pnpm test` from the root.                                                                |
+| `act is not a function` in viewer tests                     | Check for `NODE_ENV=production`. Run `NODE_ENV=test pnpm run check` in a POSIX shell. React's production build omits this test helper.                                        |
+| `The viewer bundle contains the development sample report.` | Run `pnpm run build` from the root. The viewer uses production settings when the build inherits `NODE_ENV=test`. Check the Vite configuration if the sample is still present. |
 
 If a job combines multiple test suites, a line such as `fail 0` can refer to just one suite. Check the command's exit code and the first error from the package that failed. Keep test-only variables local to the test step.
 

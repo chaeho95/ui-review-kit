@@ -61,6 +61,8 @@ export const DEFAULT_COLOR_SCHEME = 'light';
 export type CollectPageOptions = {
   side?: 'base' | 'head';
   steps?: ScenarioStep[];
+  /** Require a single visible match before and after each capture. */
+  expectVisible?: string;
   /** Names the check in a step failure. */
   route?: string;
   /** HTTP status the main document must have after the steps. Another status adds a warning. */
@@ -82,6 +84,7 @@ export type CollectedPageData = {
   capturedUrl: string;
   screenshot: Buffer;
   layoutIssues: LayoutIssue[];
+  omittedOverflowPaths?: string[];
   consoleIssues: ConsoleMessage[];
   networkRequests: NetworkRequestSummary[];
   /** HTTP status of the main document at capture time. */
@@ -334,21 +337,72 @@ async function settleMedia(page: Page, timeoutMs: number): Promise<void> {
         await Promise.race([document.fonts.ready, deadline]);
       }
 
-      // A playing video shows a different frame in every capture. Each one is paused on its
-      // first frame.
-      const videos = Array.from(document.querySelectorAll('video'));
-      const rewound = videos.map((video) => {
-        video.pause();
-        if (video.readyState === 0 || video.currentTime === 0) {
-          return Promise.resolve();
-        }
-        const seeked = new Promise<void>((resolve) => {
-          video.addEventListener('seeked', () => resolve(), { once: true });
+      // A seek can finish while Chromium still paints the frame from before the pause.
+      // Listen before rewinding so a fast first frame cannot race the seeked event.
+      const afterPaint = () =>
+        new Promise<void>((resolve) => {
+          let frame = requestAnimationFrame(() => {
+            frame = requestAnimationFrame(done);
+          });
+          const timer = setTimeout(done, Math.min(250, settleTimeoutMs));
+          function done() {
+            clearTimeout(timer);
+            cancelAnimationFrame(frame);
+            resolve();
+          }
         });
-        video.currentTime = 0;
-        return seeked;
-      });
-      await Promise.race([Promise.all(rewound), deadline]);
+      const videos = Array.from(document.querySelectorAll('video'));
+      await Promise.all(
+        videos.map(async (video) => {
+          const playing = !video.paused;
+          video.pause();
+          if (video.readyState === 0 || (video.currentTime === 0 && !video.seeking)) return;
+
+          const target = video.seekable.length ? video.seekable.start(0) : 0;
+          const observe =
+            typeof video.requestVideoFrameCallback === 'function' &&
+            typeof video.cancelVideoFrameCallback === 'function' &&
+            video.getClientRects().length > 0;
+          // A frame already queued for playback can otherwise overwrite the seek.
+          if (playing && observe) await afterPaint();
+          await new Promise<void>((resolve) => {
+            let sought = false;
+            let presented = !observe;
+            let callback: number | undefined;
+            let paint: number | undefined;
+            let timer = setTimeout(finish, settleTimeoutMs);
+            function finish() {
+              clearTimeout(timer);
+              video.removeEventListener('seeked', onSeek);
+              video.removeEventListener('error', finish);
+              if (callback !== undefined) video.cancelVideoFrameCallback(callback);
+              if (paint !== undefined) cancelAnimationFrame(paint);
+              resolve();
+            }
+            function onSeek() {
+              sought = true;
+              if (!observe) return finish();
+              // Hidden or suspended videos may never submit another frame.
+              clearTimeout(timer);
+              timer = setTimeout(finish, Math.min(250, settleTimeoutMs));
+              if (presented) paint = requestAnimationFrame(finish);
+            }
+            const onFrame: VideoFrameRequestCallback = (_, frame) => {
+              if (Math.abs(frame.mediaTime - target) > 0.001) {
+                callback = video.requestVideoFrameCallback(onFrame);
+                return;
+              }
+              callback = undefined;
+              presented = true;
+              if (sought) paint = requestAnimationFrame(finish);
+            };
+            video.addEventListener('seeked', onSeek, { once: true });
+            video.addEventListener('error', finish, { once: true });
+            if (observe) callback = video.requestVideoFrameCallback(onFrame);
+            if (!video.seeking || video.currentTime !== target) video.currentTime = target;
+          });
+        }),
+      );
 
       // Lazy images below the fold never start loading on their own in a full-page capture.
       const images = Array.from(document.querySelectorAll('img'));
@@ -384,6 +438,7 @@ type Mask = { selector: string; locator: Locator };
 
 type PageState = {
   layoutIssues: LayoutIssue[];
+  omittedOverflowPaths?: string[];
   /** Content that the screenshot cannot show. */
   warnings: string[];
   maskRects: PixelRect[];
@@ -392,7 +447,12 @@ type PageState = {
 /** Reads the layout findings and the masked areas of the page as it is now. */
 async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
   // `clippedBelow` holds dialog findings that the report has no layout type for.
-  const { issues: layoutIssues, clippedBelow } = await page.evaluate(() => {
+  const {
+    issues: layoutIssues,
+    clippedBelow,
+    omitted,
+    truncated,
+  } = await page.evaluate(() => {
     const issues: LayoutIssue[] = [];
     const clippedBelow: string[] = [];
 
@@ -409,34 +469,69 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
 
     const viewportWidth = window.innerWidth;
     const scrollWidth = document.documentElement.scrollWidth;
+    // Classes can change during a refactor or be shared by several siblings.
+    const identity = (element: Element) => {
+      const selector = buildSelector(element);
+      const path: string[] = [];
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        if (node.id) {
+          path.push(`${node.localName}#${node.id}`);
+          break;
+        }
+        let index = 1;
+        for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) {
+          if (prev.localName === node.localName) index++;
+        }
+        path.push(`${node.localName}:${index}`);
+      }
+      const elementPath = path.reverse().join('>');
+      return elementPath === selector ? { selector } : { selector, elementPath };
+    };
+    const reported = new Set<Element>();
+    const omitted: string[] = [];
+    let truncated = false;
     if (scrollWidth > viewportWidth) {
-      const seenSelectors = new Set<string>();
-      const allElements = Array.from(document.querySelectorAll('body *'));
-      for (const element of allElements) {
+      // Keep one place per selector before filling the remaining slots with siblings.
+      // A long list of cards must not hide a different control later in the page.
+      const limit = 10;
+      const distinct = new Set<string>();
+      const candidates: { element: Element; rect: DOMRect; repeated: boolean }[] = [];
+      let found = 0;
+      for (const element of document.querySelectorAll('body *')) {
         const rect = element.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) {
+        if (rect.width <= 0 || rect.height <= 0 || rect.right <= viewportWidth + 1) continue;
+        if (++found > limit) truncated = true;
+        if (distinct.size === limit) break;
+        const selector = buildSelector(element);
+        const repeated = distinct.has(selector);
+        if (repeated && found > limit) continue;
+        distinct.add(selector);
+        candidates.push({ element, rect, repeated });
+      }
+      let remaining = limit - distinct.size;
+      for (const { element, rect, repeated } of candidates) {
+        const key = identity(element);
+        if (repeated && remaining-- <= 0) {
+          omitted.push(key.elementPath ?? key.selector);
           continue;
         }
-        if (rect.right > viewportWidth + 1) {
-          const selector = buildSelector(element);
-          if (!seenSelectors.has(selector)) {
-            seenSelectors.add(selector);
-            issues.push({
-              type: 'horizontal-overflow',
-              selector,
-              detail: `Element right edge (${Math.round(rect.right)}px) exceeds viewport width (${viewportWidth}px; scrollWidth=${scrollWidth}px)`,
-            });
-            if (seenSelectors.size >= 10) {
-              break;
-            }
-          }
-        }
+        reported.add(element);
+        issues.push({
+          type: 'horizontal-overflow',
+          ...key,
+          overflow: {
+            left: rect.left < -1 ? -Math.round(rect.left) : 0,
+            right: Math.round(rect.right) - viewportWidth,
+          },
+          detail: `Element right edge (${Math.round(rect.right)}px) exceeds viewport width (${viewportWidth}px; scrollWidth=${scrollWidth}px)`,
+        });
       }
 
-      if (seenSelectors.size === 0) {
+      if (reported.size === 0) {
         issues.push({
           type: 'horizontal-overflow',
           selector: 'html',
+          overflow: { left: 0, right: scrollWidth - viewportWidth },
           detail: `Document scrollWidth (${scrollWidth}px) exceeds viewport width (${viewportWidth}px)`,
         });
       }
@@ -483,10 +578,11 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
         }
         if (clipped) continue;
         wide.push(part);
+        if (reported.has(part)) continue;
         const left = `left edge (${Math.round(rect.left)}px)`;
         issues.push({
           type: 'horizontal-overflow',
-          selector: buildSelector(part),
+          ...identity(part),
           detail: pastRight
             ? `Dialog content right edge (${Math.round(rect.right)}px) exceeds viewport width (${viewportWidth}px)${pastLeft ? ` and its ${left} is outside it` : ''}`
             : `Dialog content ${left} is outside the viewport width (${viewportWidth}px)`,
@@ -550,7 +646,7 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
       }
     }
 
-    return { issues, clippedBelow };
+    return { issues, clippedBelow, omitted, truncated };
   });
 
   const warnings = await page
@@ -596,6 +692,10 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
     })
     .catch((): string[] => []);
   warnings.push(...clippedBelow);
+  if (truncated)
+    warnings.push(
+      'Only 10 overflowing elements are shown. Check the page for additional overflow.',
+    );
 
   const maskRects: PixelRect[] = [];
   if (masks.length > 0) {
@@ -630,7 +730,12 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
     }
   }
 
-  return { layoutIssues, warnings, maskRects };
+  return {
+    layoutIssues,
+    warnings,
+    maskRects,
+    ...(omitted.length ? { omittedOverflowPaths: omitted } : {}),
+  };
 }
 
 /** Runs in the page. The result is a time like that of `Date.now()`, or NaN without an entry. */
@@ -828,6 +933,25 @@ export async function collectPageSnapshot(
         .catch(() => undefined);
     }
 
+    const expected =
+      options.expectVisible === undefined
+        ? undefined
+        : page.locator('css=' + options.expectVisible);
+    // Locator errors can contain private selectors, page text and redirect addresses.
+    const unverified = new Error(
+      `Expected screen not verified on ${options.side ?? 'page'} (${viewport.width}x${viewport.height}). Check that the selector matches one visible element and stays visible during capture.`,
+    );
+    if (expected) {
+      try {
+        await endWithin(expected.waitFor({ state: 'visible', timeout: timeoutMs }), timeoutMs);
+      } catch {
+        throw unverified;
+      }
+    }
+    const confirmScreen = async () => {
+      if (expected && !(await answerWithin(expected.isVisible(), timeoutMs))) throw unverified;
+    };
+
     const masks: Mask[] = (options.mask ?? [])
       .map((selector) => selector.trim())
       .filter((selector) => selector.length > 0)
@@ -865,13 +989,16 @@ export async function collectPageSnapshot(
       const readyAt = await respond(page.evaluate(readDocumentTime).catch(() => 0));
       const loadedAt = Math.min(Math.max(readyAt || 0, openedAt), Date.now());
       const start = Date.now() - loadedAt;
+      if (expected) await confirmScreen();
       const screenshot = await capture();
+      if (expected) await confirmScreen();
       return { state, screenshot, loadedAt, start, end: Date.now() - loadedAt };
     };
 
     /** The document that the latest state was read from. */
     let readDocument = documents;
     const first = await readAndCapture().catch(async (error: unknown) => {
+      if (error === unverified) throw error;
       // A page that opens another document stops every script that reads the old one.
       const limit = { timeout: Math.min(timeoutMs, 3000) };
       await page.waitForLoadState('domcontentloaded', limit).catch(() => undefined);
@@ -892,7 +1019,10 @@ export async function collectPageSnapshot(
     while (goesOn) {
       const start = Date.now() - loadedAt;
       const before = observe();
+      // Only a failed screenshot may fall back to an earlier capture. Never ignore a lost marker.
+      if (expected) await confirmScreen();
       const again = await capture().catch(() => undefined);
+      if (expected) await confirmScreen();
       const end = Date.now() - loadedAt;
       const after = observe();
       // Equal captures are equal files. Reading the pixels of a tall page would take longer than
@@ -920,6 +1050,7 @@ export async function collectPageSnapshot(
     const { state } = compared;
 
     const captureWarnings = [...state.warnings];
+    if (expected) await confirmScreen();
     // The states asserted after the last action must still hold once the capture is done.
     const steps = options.steps ?? [];
     let lastAction = steps.length - 1;
@@ -1013,6 +1144,7 @@ export async function collectPageSnapshot(
       capturedUrl: compared.url,
       screenshot: compared.screenshot,
       layoutIssues: state.layoutIssues,
+      ...(state.omittedOverflowPaths ? { omittedOverflowPaths: state.omittedOverflowPaths } : {}),
       consoleIssues: compared.consoleIssues,
       networkRequests,
       ...(shownStatus !== undefined ? { documentStatus: shownStatus } : {}),

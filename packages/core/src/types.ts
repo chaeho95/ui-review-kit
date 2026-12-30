@@ -12,6 +12,25 @@ export type LayoutIssue = {
   type: 'horizontal-overflow' | 'broken-image';
   selector: string;
   detail: string;
+  /** Class-independent identity when the display selector alone cannot identify the element. */
+  elementPath?: string;
+  /** Pixels beyond each edge of the viewport, independent of wider siblings. */
+  overflow?: { left: number; right: number };
+};
+
+type OverflowObservation = {
+  selector: string;
+  elementPath?: string;
+  left?: number;
+  right?: number;
+};
+
+/** An absent side means no matching overflow was observed. It need not measure zero. */
+export type OverflowChange = {
+  status: 'new' | 'worsened' | 'improved' | 'unchanged' | 'uncertain' | 'resolved';
+  match: 'elementPath' | 'selector' | 'none';
+  base?: OverflowObservation;
+  head?: OverflowObservation;
 };
 
 export type ConsoleIssue = {
@@ -109,9 +128,12 @@ export type RouteDiffResult = {
   screenshots: ScreenshotComparison;
   newLayoutIssues: LayoutIssue[];
   existingLayoutIssues: LayoutIssue[];
+  overflowChanges?: OverflowChange[];
   newConsoleIssues: ConsoleIssue[];
   existingConsoleIssues: ConsoleIssue[];
   captureWarnings?: string[];
+  /** Present only after both captures confirm the requested element is visible. */
+  expectedVisibleConfirmed?: true;
   /** Present when the run set an expected status. `null` means the page had no HTTP response. */
   documentStatus?: { expected: number; base: number | null; head: number | null };
   networkDiff: {

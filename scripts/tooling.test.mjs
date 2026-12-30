@@ -317,3 +317,20 @@ test('the packages are checked with the types of the oldest supported Node.js', 
   for (const dependencies of [devDependencies, core])
     assert.match(dependencies['@types/node'], new RegExp(`^\\^${oldest}\\.`));
 });
+
+test('both test entry points build core once before the CLI imports it', () => {
+  const { scripts } = JSON.parse(read('package.json'));
+  const commands = (name) =>
+    scripts[name].split(' && ').flatMap((step) => {
+      const child = /^pnpm run ([\w:-]+)$/.exec(step);
+      return child ? commands(child[1]) : [step];
+    });
+
+  for (const entry of ['test', 'check']) {
+    const steps = commands(entry);
+    const build = 'pnpm --filter @ui-review-kit/core build';
+    const tests = 'pnpm -r --if-present run test';
+    assert.equal(steps.filter((step) => step === build).length, 1, entry);
+    assert.ok(steps.indexOf(build) < steps.indexOf(tests), entry);
+  }
+});

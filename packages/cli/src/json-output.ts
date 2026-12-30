@@ -9,6 +9,7 @@ import {
   type InspectReport,
   type InspectSummary,
   type LayoutIssue,
+  type NetworkStatusChange,
   type ReviewReport,
   type ReviewSummary,
   type RouteDiffResult,
@@ -54,12 +55,23 @@ export type AgentConsoleEntry = {
   message: string;
 };
 
+type AgentStatusChange = {
+  method: string;
+  pathname: string;
+  baseStatus: number;
+  headStatus: number;
+};
+
 export type AgentCheckEvidence = {
   route: string;
   viewport: ViewportName;
   status: 'pass' | 'warn' | 'fail';
+  /** Evidence to review even when the selected policy allows this check. */
+  reviewRequired: boolean;
+  expectedVisibleConfirmed?: true;
   visual: {
     changed: boolean;
+    belowThreshold: boolean;
     diffPixels: number;
     diffRatio: number;
     overlapDiffPixels: number;
@@ -88,16 +100,13 @@ export type AgentCheckEvidence = {
   captureWarnings?: string[];
   layout: {
     horizontalOverflow: AgentHorizontalOverflow | null;
+    overflowChanges?: RouteDiffResult['overflowChanges'];
     brokenImages: string[];
   };
   console: AgentConsoleEntry[];
   network: {
-    regressions: Array<{
-      method: string;
-      pathname: string;
-      baseStatus: number;
-      headStatus: number;
-    }>;
+    regressions: AgentStatusChange[];
+    otherStatusChanges?: AgentStatusChange[];
     added: Array<{
       method: string;
       pathname: string;
@@ -175,10 +184,7 @@ export type AgentInspectJsonSummary = {
   checks: AgentInspectCheck[];
 };
 
-function getCheckStatus(
-  result: RouteDiffResult,
-  visualThreshold: number,
-): 'pass' | 'warn' | 'fail' {
+function getCheckStatus(result: RouteDiffResult, visualChange: boolean): 'pass' | 'warn' | 'fail' {
   const countedConsole = result.newConsoleIssues.filter(isCountedConsoleError).length;
   const networkRegressions = result.networkDiff.statusChanged.filter(
     (change) => change.isRegression,
@@ -193,11 +199,35 @@ function getCheckStatus(
     result.networkDiff.removed.length > 0 ||
     result.networkDiff.responseKeysChanged.length > 0;
 
-  if (isVisualChange(result.screenshots, visualThreshold) || hasStructuralNetworkChange) {
+  if (visualChange || hasStructuralNetworkChange) {
     return 'warn';
   }
 
   return 'pass';
+}
+
+// The internal matching path can include IDs of ancestors unrelated to the finding.
+function overflowEvidence(changes: NonNullable<RouteDiffResult['overflowChanges']>) {
+  const edge = ({ selector, left, right }: NonNullable<(typeof changes)[number]['base']>) => ({
+    selector,
+    ...(left !== undefined ? { left } : {}),
+    ...(right !== undefined ? { right } : {}),
+  });
+  return changes.map(({ status, match, base, head }) => ({
+    status,
+    match,
+    ...(base ? { base: edge(base) } : {}),
+    ...(head ? { head: edge(head) } : {}),
+  }));
+}
+
+function statusEvidence(change: NetworkStatusChange): AgentStatusChange {
+  return {
+    method: change.method,
+    pathname: change.path,
+    baseStatus: change.baseStatus,
+    headStatus: change.headStatus,
+  };
 }
 
 const listChecks = (checks: Array<{ route: string; viewport: string }>): string => {
@@ -245,6 +275,23 @@ export function buildNextSteps(
     }
     steps.push(hints.join(' '));
   }
+  const uncertain = checks.filter((check) =>
+    check.layout.overflowChanges?.some((item) => item.status === 'uncertain'),
+  );
+  if (uncertain.length)
+    steps.push(
+      `Check layout.overflowChanges for ${listChecks(uncertain)}. Confirm that the two elements correspond before judging the overflow.`,
+    );
+  const small = checks.filter((check) => check.visual.belowThreshold);
+  if (small.length)
+    steps.push(
+      `Pixels differ below the visual threshold for ${listChecks(small)}. Review visual.diffPixels and visual.images.diff before accepting the result.`,
+    );
+  const otherStatuses = checks.filter((check) => check.network.otherStatusChanges?.length);
+  if (otherStatuses.length)
+    steps.push(
+      `Review network.otherStatusChanges for ${listChecks(otherStatuses)}. Confirm the new HTTP responses are expected.`,
+    );
   const network = checks.filter(
     (check) =>
       check.network.added.length ||
@@ -326,19 +373,38 @@ export function buildAgentJsonSummary(
   const viewportWidths = new Map<ViewportName, number>(
     report.viewports.map((preset) => [preset.name, preset.width]),
   );
+  const wrongStatus: RouteDiffResult[] = [];
 
   const checks: AgentCheckEvidence[] = report.results.map((result, index) => {
     const images = imagePaths[index] ?? { base: '', head: '', diff: '' };
     const { screenshots } = result;
+    const changed = isVisualChange(screenshots, report.visualThreshold ?? DEFAULT_VISUAL_THRESHOLD);
+    const belowThreshold = !changed && screenshots.diffPixels > 0;
+    const status = getCheckStatus(result, changed);
+    const doc = result.documentStatus;
+    const mismatch = doc !== undefined && (doc.base !== doc.expected || doc.head !== doc.expected);
+    if (mismatch) wrongStatus.push(result);
+    const otherStatusChanges = result.networkDiff.statusChanged
+      .filter((change) => !change.isRegression)
+      .map(statusEvidence);
     const fallbackWidth =
       viewportWidths.get(result.viewport) ?? (result.viewport === 'mobile' ? 375 : 1440);
 
     return {
       route: result.route,
       viewport: result.viewport,
-      status: getCheckStatus(result, report.visualThreshold ?? DEFAULT_VISUAL_THRESHOLD),
+      status,
+      reviewRequired:
+        status !== 'pass' ||
+        belowThreshold ||
+        mismatch ||
+        otherStatusChanges.length > 0 ||
+        Boolean(result.overflowChanges?.some((item) => item.status === 'uncertain')) ||
+        Boolean(result.captureWarnings?.length),
+      ...(result.expectedVisibleConfirmed ? { expectedVisibleConfirmed: true } : {}),
       visual: {
-        changed: isVisualChange(screenshots, report.visualThreshold ?? DEFAULT_VISUAL_THRESHOLD),
+        changed,
+        belowThreshold,
         diffPixels: screenshots.diffPixels,
         diffRatio: screenshots.diffRatio,
         overlapDiffPixels: screenshots.overlapDiffPixels ?? screenshots.diffPixels,
@@ -368,6 +434,9 @@ export function buildAgentJsonSummary(
         : {}),
       layout: {
         horizontalOverflow: parseOverflowMetrics(result.newLayoutIssues, fallbackWidth),
+        ...(result.overflowChanges?.length
+          ? { overflowChanges: overflowEvidence(result.overflowChanges) }
+          : {}),
         brokenImages: extractBrokenImageSources(result.newLayoutIssues),
       },
       console: result.newConsoleIssues.filter(isCountedConsoleError).map((issue) => ({
@@ -378,12 +447,8 @@ export function buildAgentJsonSummary(
       network: {
         regressions: result.networkDiff.statusChanged
           .filter((change) => change.isRegression)
-          .map((change) => ({
-            method: change.method,
-            pathname: change.path,
-            baseStatus: change.baseStatus,
-            headStatus: change.headStatus,
-          })),
+          .map(statusEvidence),
+        ...(otherStatusChanges.length ? { otherStatusChanges } : {}),
         added: result.networkDiff.added.map((req) => ({
           method: req.method,
           pathname: req.path,
@@ -417,14 +482,7 @@ export function buildAgentJsonSummary(
     reportHtmlPath,
     ...(markdownSummaryPath !== undefined ? { markdownSummaryPath } : {}),
     nextSteps: [
-      ...buildNextSteps(
-        checks,
-        exitCode,
-        report.results.filter(
-          ({ documentStatus: status }) =>
-            status && (status.base !== status.expected || status.head !== status.expected),
-        ),
-      ),
+      ...buildNextSteps(checks, exitCode, wrongStatus),
       ...(embedsImages(report)
         ? []
         : [
@@ -588,6 +646,18 @@ export function classifyCliError(error: unknown): AgentJsonError {
         code: 'INVALID_ARGS',
         message,
         hint: 'Sign in with the test account again, save the state with Playwright storageState() and pass that file. Omit the storage state to check the page as a guest.',
+      },
+    };
+  }
+
+  if (message.startsWith('Expected screen not verified')) {
+    return {
+      ok: false,
+      exitCode: 2,
+      error: {
+        code: 'RUNTIME_ERROR',
+        message,
+        hint: 'Check the route and sign-in state on both builds. Use --expect-visible with a CSS selector unique to the expected screen.',
       },
     };
   }

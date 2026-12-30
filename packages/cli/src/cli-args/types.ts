@@ -20,6 +20,7 @@ export type ParsedRunArgs = {
   open: boolean;
   timeoutMs: number;
   json: boolean;
+  expectVisible?: string;
   mask?: string[];
   storageState?: string;
   headers?: Record<string, string>;
@@ -46,6 +47,7 @@ export type ParsedGitRefArgs = {
   open: boolean;
   timeoutMs: number;
   json: boolean;
+  expectVisible?: string;
   mask?: string[];
   storageState?: string;
   headers?: Record<string, string>;

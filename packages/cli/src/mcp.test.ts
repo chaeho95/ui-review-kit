@@ -338,6 +338,7 @@ describe('MCP server tools', () => {
       expect(compareTool?.inputSchema.required).toEqual(['baseUrl', 'headUrl']);
       for (const tool of [compareTool, result.tools.find((t) => t.name === 'compare_git_ref')]) {
         expect(tool?.inputSchema.properties).toMatchObject({
+          expectVisible: { type: 'string', minLength: 1 },
           visualMinRegionPixels: { type: 'integer', minimum: 0 },
         });
       }
@@ -1210,6 +1211,47 @@ it('stops every tool before it opens a page when a result cannot get its place',
     }
     expect(review).not.toHaveBeenCalled();
     expect(servers).not.toHaveBeenCalled();
+  } finally {
+    await close();
+  }
+});
+
+it('checks the screen selector before a comparison and explains unverified captures', async () => {
+  const cwd = createTempDir();
+  const review = vi
+    .fn<typeof runReview>()
+    .mockRejectedValue(new Error('Expected screen not verified on head.'));
+  const { client, close } = await connectTestMcp({
+    cwd,
+    templatePath: writeViewerTemplate(cwd),
+    runReviewFn: review,
+    withGitWorktreeServersFn: async (_options, callback) =>
+      callback({
+        baseUrl: 'http://127.0.0.1:1',
+        headUrl: 'http://127.0.0.1:2',
+        baseRef: 'HEAD',
+        baseCommit: '0'.repeat(40),
+        worktreeDir: cwd,
+      }),
+  });
+  try {
+    for (const [name, args] of [
+      ['compare_urls', { baseUrl: 'http://localhost:1', headUrl: 'http://localhost:2' }],
+      ['compare_git_ref', { baseRef: 'HEAD', serveCmd: 'pnpm start' }],
+    ] as const) {
+      const compare = (expectVisible: string) =>
+        client.callTool({ name, arguments: { ...args, expectVisible, failOn: 'none' } });
+      expect((await compare('   ')).isError, name).toBe(true);
+      expect(review, name).not.toHaveBeenCalled();
+      const failed = await compare('  #private-marker  ');
+      expect(review, name).toHaveBeenCalledWith(
+        expect.objectContaining({ expectVisible: '#private-marker' }),
+      );
+      expect(failed.isError, name).toBe(true);
+      expect(JSON.stringify(failed.content)).toContain('expectVisible');
+      expect(JSON.stringify(failed.content)).not.toMatch(/private-marker|--expect-visible/);
+      review.mockClear();
+    }
   } finally {
     await close();
   }

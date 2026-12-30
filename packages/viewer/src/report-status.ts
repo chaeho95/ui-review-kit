@@ -184,6 +184,11 @@ export function describeInvalidReport(value: unknown): string | undefined {
       typeof result.viewport !== 'string' ||
       !hasScreenshots(result.screenshots) ||
       !hasNetworkDiff(result.networkDiff) ||
+      (result.overflowChanges !== undefined &&
+        (!Array.isArray(result.overflowChanges) ||
+          !result.overflowChanges.every(
+            (change: unknown) => isRecord(change) && typeof change.status === 'string',
+          ))) ||
       ![
         result.newLayoutIssues,
         result.existingLayoutIssues,

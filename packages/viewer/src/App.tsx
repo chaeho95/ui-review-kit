@@ -301,6 +301,31 @@ export function App({ report }: { report?: ViewerReport }) {
   );
   const summaryStatus =
     report && !invalidReason ? (statusMismatches ? 'fail' : report.summary.status) : undefined;
+  const reviewNotes = useMemo(() => {
+    if (summaryStatus !== 'pass') return '';
+    const notes: string[] = [];
+    if (entries.some(({ result }) => result.captureWarnings?.length)) {
+      notes.push('Check the capture warnings before accepting the result.');
+    }
+    if (
+      entries.some(({ result }) =>
+        result.overflowChanges?.some((item) => item.status === 'uncertain'),
+      )
+    ) {
+      notes.push('Check uncertain element matches in Layout.');
+    }
+    if (
+      entries.some(({ result }) =>
+        result.networkDiff.statusChanged.some((change) => !change.isRegression),
+      )
+    ) {
+      notes.push('Review HTTP status changes in Network.');
+    }
+    if (entries.some(({ result, visual }) => !visual && result.screenshots.diffPixels > 0)) {
+      notes.push('Review pixel differences below the visual threshold.');
+    }
+    return notes.join(' ');
+  }, [entries, summaryStatus]);
   const failedCount = entries.filter((entry) => entry.failed).length;
   useEffect(() => {
     if (summaryStatus === undefined) {
@@ -631,14 +656,16 @@ export function App({ report }: { report?: ViewerReport }) {
               </div>
 
               {summaryStatus === 'pass' && (
-                <p className="notice notice--success" role="status">
+                <p
+                  className={reviewNotes ? 'notice notice--warn' : 'notice notice--success'}
+                  role="status"
+                >
                   <strong>
                     {entries.length === 1
                       ? '1 check passed.'
                       : `All ${entries.length} checks passed.`}
                   </strong>{' '}
-                  No visual, layout, console, or network changes were detected between base and
-                  head.
+                  {reviewNotes || 'No changes triggered a warning or failure.'}
                 </p>
               )}
 
@@ -699,6 +726,7 @@ export function App({ report }: { report?: ViewerReport }) {
                 {activeTab === 'issues' && <IssuesTab result={activeResult} />}
                 {activeTab === 'layout' && (
                   <LayoutTab
+                    overflowChanges={activeResult.overflowChanges}
                     newLayoutIssues={activeResult.newLayoutIssues}
                     existingLayoutIssues={activeResult.existingLayoutIssues}
                   />

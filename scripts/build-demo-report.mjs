@@ -187,6 +187,18 @@ function runCli(args, cwd, expectedCode) {
   });
 }
 
+// Keep the indicator's space when it disappears so only the 8 by 8 square changes.
+export function pricingPreviews() {
+  const base = readFileSync(path.join(repoRoot, 'examples/first-run/pricing.html'), 'utf8');
+  const fixed = base.replace('background: #00775b;', 'background: transparent;');
+  const head = fixed.replace('width: 380px;', 'width: 520px;');
+  return {
+    'try/base/index.html': base,
+    'try/head/index.html': head,
+    'try/fixed/index.html': fixed,
+  };
+}
+
 async function main() {
   const outDir = parseOutDir(process.argv.slice(2));
   assert.ok(existsSync(cliBinPath), `Built CLI not found at ${cliBinPath}. Run "pnpm run build".`);
@@ -236,6 +248,7 @@ async function main() {
 
     const pages = {
       'index.html': buildGuide(),
+      ...pricingPreviews(),
       'demo/index.html': report,
       'audit/index.html': audit,
       ...Object.fromEntries(

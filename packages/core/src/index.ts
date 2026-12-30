@@ -10,6 +10,7 @@ export type {
   NetworkKeyChange,
   NetworkRequestSummary,
   NetworkStatusChange,
+  OverflowChange,
   PixelRect,
   ReviewReport,
   ReviewSummary,

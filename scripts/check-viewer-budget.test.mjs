@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import { VIEWER_BUDGET_BYTES, checkViewerBudget, parseLimit } from './check-viewer-budget.mjs';
 
@@ -27,4 +32,22 @@ test('rejects a bundle that carries the development sample report', () => {
   const result = checkViewerBudget('<script>"data:image/svg+xml;utf8,"</script>');
   assert.equal(result.ok, false);
   assert.match(result.message, /sample report/);
+});
+
+test('a build started by a test runner leaves the sample out of the offline viewer', () => {
+  const viewer = path.resolve('packages/viewer');
+  const require = createRequire(path.join(viewer, 'package.json'));
+  const vite = path.join(path.dirname(require.resolve('vite/package.json')), 'bin/vite.js');
+  const out = mkdtempSync(path.join(tmpdir(), 'viewer-build-'));
+  try {
+    execFileSync(process.execPath, [vite, 'build', '--outDir', out, '--emptyOutDir'], {
+      cwd: viewer,
+      env: { ...process.env, NODE_ENV: 'test' },
+    });
+    const html = readFileSync(path.join(out, 'index.html'), 'utf8');
+    const result = checkViewerBudget(html);
+    assert.ok(result.ok, result.message);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
 });

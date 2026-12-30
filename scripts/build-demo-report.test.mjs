@@ -115,6 +115,22 @@ test('rejects role results with another outcome, a broken link or a local path',
   }
 });
 
+test('the pricing previews restore the width but leave the missing status indicator for review', async () => {
+  const { pricingPreviews } = await import('./build-demo-report.mjs');
+  const pages = pricingPreviews();
+  const base = pages['try/base/index.html'];
+  const head = pages['try/head/index.html'];
+  const fixed = pages['try/fixed/index.html'];
+  assert.match(base, /<main id="pricing">/);
+  assert.match(base, /width: 380px/);
+  assert.match(base, /width: 8px;\s+height: 8px;/);
+  assert.doesNotMatch(base, /<script|\s(?:href|src)=|url\(/i);
+  assert.notEqual(head, fixed);
+  assert.equal(head.replace('width: 520px', 'width: 380px'), fixed);
+  assert.notEqual(base, fixed);
+  assert.equal(base.replace('background: #00775b;', 'background: transparent;'), fixed);
+});
+
 test('the Pages workflow starts only from main or by hand', () => {
   const workflow = readFileSync('.github/workflows/pages.yml', 'utf8');
   const triggers = workflow.slice(workflow.indexOf('\non:\n'), workflow.indexOf('\npermissions:'));

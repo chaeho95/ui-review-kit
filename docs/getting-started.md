@@ -2,7 +2,7 @@
 
 # Get started
 
-Start with a page you can open without signing in. If you have no app yet, [try the order summary](../README.md#try-the-order-summary) or [copy a Vite or Next.js example](../examples/first-run/README.md). You can also [view a finished report](https://chaeho95.github.io/ui-review-kit/demo/#check=4&tab=issues).
+Start with a page you can open without signing in. If you have no app yet, [compare three hosted pages](../README.md#try-a-mobile-review), [try the order summary](../README.md#try-the-order-summary) or [copy a Vite or Next.js example](../examples/first-run/README.md). You can also [view a finished report](https://chaeho95.github.io/ui-review-kit/demo/#check=4&tab=issues).
 
 | What you want to check                                    | Command pattern after a pnpm install             | Where to look     |
 | --------------------------------------------------------- | ------------------------------------------------ | ----------------- |
@@ -41,6 +41,14 @@ To leave your package files unchanged, follow the [one-time example](../README.m
 The commands below assume a local install. They use `--no-config` to skip existing project settings. Add `.ui-review-kit/` to your app's `.gitignore`. Reports can contain private data, including screenshots. In PowerShell, put each multiline command on one line without the trailing backslashes.
 
 To verify the browser installation, run `pnpm exec urk doctor`. If Chromium starts and the only warning is about a missing agent guide, you can continue. [Read the setup output](#diagnose-setup) if you're unsure.
+
+## From the sample to your app
+
+Open the [original card](https://chaeho95.github.io/ui-review-kit/try/base/), [wider card](https://chaeho95.github.io/ui-review-kit/try/head/) and [card with the width restored](https://chaeho95.github.io/ui-review-kit/try/fixed/). Each should say "Team plan". Run the [two mobile comparisons](../README.md#try-a-mobile-review). Keep the base, viewport and policy the same and save each report in a separate folder. If the pages are unavailable, [run the order example locally](../README.md#try-the-order-summary).
+
+With ui-review-kit 0.12.7 from npm, `--fail-on visual` catches the width change. The source build also counts increased overflow under the default policy. Add `--json` to the second comparison and check `checks[0].visual.diffPixels`. The missing indicator accounts for 64 pixels even though the command exits with 0.
+
+If `--help` lists `--expect-visible`, use `--expect-visible '#pricing'` for these hosted pages on `/`. For your own app, [choose a marker unique to the intended page](compare.md#verify-the-screen).
 
 ## Compare two running versions
 

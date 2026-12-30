@@ -9,6 +9,7 @@ import {
   splitUrlCredentials,
   validateTargetUrl,
   type CollectPageOptions,
+  type CollectedPageData,
 } from './collect.js';
 import { DEFAULT_CONCURRENCY, mapWithConcurrency } from './concurrency.js';
 import { discoverRoutes } from './crawl.js';
@@ -33,6 +34,8 @@ export { DEFAULT_VISUAL_MIN_REGION_PIXELS, DEFAULT_VISUAL_THRESHOLD };
 
 export type RunReviewOptions = {
   steps?: CollectPageOptions['steps'];
+  /** A unique CSS selector that must be visible on both builds for every requested route. */
+  expectVisible?: string;
   /** Expected HTTP status of the main document. Adds `documentStatus` to each result. */
   expectedStatus?: number;
   baseUrl: string;
@@ -61,6 +64,17 @@ type ReviewTask = {
   routeHeadUrl: string;
 };
 
+// A sibling displaced by the reporting limit did not appear or disappear on the page.
+function comparableLayout(side: CollectedPageData, other: CollectedPageData) {
+  const omitted = other.omittedOverflowPaths;
+  if (!omitted) return side.layoutIssues;
+  return side.layoutIssues.filter(
+    (issue) =>
+      issue.type !== 'horizontal-overflow' ||
+      !omitted.includes(issue.elementPath ?? issue.selector),
+  );
+}
+
 export async function runReview(options: RunReviewOptions): Promise<ReviewReport> {
   const validatedBaseUrl = validateTargetUrl(options.baseUrl, 'base');
   const validatedHeadUrl = validateTargetUrl(options.headUrl, 'head');
@@ -84,6 +98,7 @@ export async function runReview(options: RunReviewOptions): Promise<ReviewReport
   const oneSideAtATime = concurrency === 1 || Boolean(options.steps?.length);
 
   const collectOptions: CollectPageOptions = {
+    ...(options.expectVisible !== undefined ? { expectVisible: options.expectVisible } : {}),
     ...(options.steps?.length ? { steps: options.steps } : {}),
     ...(options.expectedStatus !== undefined ? { expectedStatus: options.expectedStatus } : {}),
     ...(options.mask !== undefined ? { mask: options.mask } : {}),
@@ -130,7 +145,9 @@ export async function runReview(options: RunReviewOptions): Promise<ReviewReport
       const collectSide = (side: 'base' | 'head', url: string) =>
         collectPageSnapshot(browser, url, task.viewport, timeoutMs, {
           ...collectOptions,
-          ...(collectOptions.steps ? { side, route: task.route } : {}),
+          ...(collectOptions.steps || collectOptions.expectVisible !== undefined
+            ? { side, route: task.route }
+            : {}),
           ...(rounds ? { rounds: rounds[side] } : {}),
         }).finally(rounds?.[side].leave);
       const base = collectSide('base', task.routeBaseUrl);
@@ -169,9 +186,9 @@ export async function runReview(options: RunReviewOptions): Promise<ReviewReport
         base: addressRemover(baseSite, baseSnapshot.capturedUrl),
         head: addressRemover(headSite, headSnapshot.capturedUrl),
       };
-      const { newLayoutIssues, existingLayoutIssues } = diffLayoutIssues(
-        baseSnapshot.layoutIssues,
-        headSnapshot.layoutIssues,
+      const { newLayoutIssues, existingLayoutIssues, overflowChanges } = diffLayoutIssues(
+        comparableLayout(baseSnapshot, headSnapshot),
+        comparableLayout(headSnapshot, baseSnapshot),
         own,
       );
       const { newConsoleIssues, existingConsoleIssues } = diffConsoleIssues(
@@ -193,8 +210,10 @@ export async function runReview(options: RunReviewOptions): Promise<ReviewReport
         screenshots,
         newLayoutIssues,
         existingLayoutIssues,
+        ...(overflowChanges.length ? { overflowChanges } : {}),
         newConsoleIssues,
         existingConsoleIssues,
+        ...(options.expectVisible !== undefined ? { expectedVisibleConfirmed: true as const } : {}),
         ...(captureWarnings.length > 0 ? { captureWarnings } : {}),
         ...(options.expectedStatus !== undefined
           ? {

@@ -121,6 +121,47 @@ describe('render-html', () => {
     }
   });
 
+  it.each(['json', 'html'])('keeps ancestor IDs out of report.%s', (format) => {
+    const report = createReportWithUntrustedStrings();
+    const check = report.results[0]!;
+    const elementPath = 'main#order-1234>div:1';
+    const selector = 'div.price';
+    const issue = {
+      type: 'horizontal-overflow' as const,
+      selector,
+      detail: '125px beyond the right edge',
+      overflow: { left: 0, right: 125 },
+    };
+    check.newLayoutIssues = [{ ...issue, elementPath }];
+    check.existingLayoutIssues = [{ ...issue, elementPath }];
+    check.overflowChanges = [
+      {
+        status: 'worsened',
+        match: 'elementPath',
+        base: { selector, elementPath, left: 0, right: 65 },
+        head: { selector, elementPath, left: 0, right: 125 },
+      },
+    ];
+
+    const saved =
+      format === 'json'
+        ? (JSON.parse([...reportJsonParts(report)].join('')) as ReviewReport)
+        : embeddedReport([...reportHtmlParts(TEMPLATE, report)].join(''));
+    const result = saved.results[0]!;
+    expect(result.newLayoutIssues).toEqual([issue]);
+    expect(result.existingLayoutIssues).toEqual([issue]);
+    expect(result.overflowChanges).toEqual([
+      {
+        status: 'worsened',
+        match: 'elementPath',
+        base: { selector, left: 0, right: 65 },
+        head: { selector, left: 0, right: 125 },
+      },
+    ]);
+    expect(check.newLayoutIssues[0]!.elementPath).toBe(elementPath);
+    expect(check.overflowChanges[0]!.base!.elementPath).toBe(elementPath);
+  });
+
   it('embeds the screenshot of an unchanged check once', () => {
     const report = createReportWithUntrustedStrings();
     const [check] = report.results;

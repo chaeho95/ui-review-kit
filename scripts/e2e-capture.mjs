@@ -113,6 +113,7 @@ const PAGES = {
     '<script>addEventListener("load",()=>{setTimeout(()=>{widget.style.background="#fc0"},750);setTimeout(()=>{note.remove();console.error("Chat could not connect");fetch("/late-data")},3500)})</script></body>',
   '/late-data': '{}',
   '/plain': '<body style="margin:0;background:#fff"></body>',
+  '/expected': '<main id="ready">Workspace</main>',
   '/turns-blue':
     '<body style="margin:0;background:#fff"><script>addEventListener("load",()=>setTimeout(()=>{document.body.style.background="rgb(0, 51, 102)"},1500))</script></body>',
   // Use 256 distinct frames so two captures cannot land on the same alternating color.
@@ -182,6 +183,25 @@ let answerPartner;
 function startServer(variant) {
   const server = createServer((request, response) => {
     const pathname = (request.url ?? '/').split('?')[0];
+    if (pathname === '/many-cards' || pathname === '/fewer-cards') {
+      const showTotal = (variant === 'head') === (pathname === '/many-cards');
+      const card = '<div class="card" style="width:380px;height:1px"></div>';
+      const total = '<aside id="total" style="width:520px;height:1px"></aside>';
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.end('<body style="margin:0">' + card.repeat(10) + (showTotal ? total : ''));
+      return;
+    }
+    if (pathname === '/overflow-growth' || pathname === '/renamed') {
+      const changed = variant === 'head';
+      const width = changed && pathname === '/overflow-growth' ? 520 : 380;
+      const name = changed && pathname === '/renamed' ? 'new' : 'old';
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.end(
+        `<body style="margin:0"><div class="${name}" style="width:380px">First</div>` +
+          `<div class="${name}" style="width:${width}px">Second</div></body>`,
+      );
+      return;
+    }
 
     if (pathname === '/pair') {
       // Tells whether the other side asked for the page while this request was open.
@@ -488,6 +508,79 @@ test('captures pages in a stable and complete state', { concurrency }, async (t)
     ]);
     assert.equal(tinted.diffPixels, 1440 * 900);
     assert.match(tinted.summary, /Main color change: #ffffff to #fafafa \(1,234,996 px\)\./);
+  });
+
+  part('overflow on a repeated element and a class change', async () => {
+    const report = await runReview({
+      baseUrl: origin,
+      headUrl: headOrigin,
+      viewports: [{ name: 'mobile', width: 375, height: 812 }],
+      routes: ['/overflow-growth', '/renamed'],
+    });
+    const [growth, renamed] = report.results;
+    assert.equal(growth.newLayoutIssues.length, 1);
+    assert.match(growth.newLayoutIssues[0].detail, /5px.*145px/);
+    assert.equal(renamed.newLayoutIssues.length, 0);
+    assert.equal(renamed.screenshots.diffPixels, 0);
+  });
+
+  part('a repeated card cannot hide a different overflowing element', async () => {
+    const { results } = await runReview({
+      baseUrl: origin,
+      headUrl: headOrigin,
+      viewports: [{ name: 'mobile', width: 375, height: 812 }],
+      routes: ['/many-cards', '/fewer-cards'],
+    });
+    const [added, removed] = results;
+    assert.deepEqual(
+      added.newLayoutIssues.map((issue) => issue.selector),
+      ['aside#total'],
+    );
+    assert.equal(added.existingLayoutIssues.length, 9);
+    assert.deepEqual(removed.newLayoutIssues, []);
+    for (const result of results) {
+      assert.ok(result.captureWarnings.some((warning) => warning.includes('10 overflowing')));
+      assert.ok(
+        !result.overflowChanges.some(
+          (change) => change.base?.selector === 'div.card' && change.status === 'resolved',
+        ),
+      );
+    }
+  });
+
+  part('expected screen before and after each capture', async (browser) => {
+    const options = {
+      baseUrl: origin,
+      headUrl: headOrigin,
+      viewports: [viewport],
+      expectVisible: '#ready',
+      timeoutMs: 2000,
+    };
+    const good = await runReview({ ...options, routes: ['/expected'] });
+    assert.equal(good.results[0].expectedVisibleConfirmed, true);
+    const missing = (error) =>
+      error.message.startsWith('Expected screen not verified') &&
+      !/private-destination|#ready/.test(error.message);
+    await assert.rejects(runReview({ ...options, routes: ['/workspace'] }), missing);
+    for (const selector of ['[invalid', 'main, body', 'main[hidden]']) {
+      await assert.rejects(
+        collectPageSnapshot(browser, origin + '/expected', viewport, 1000, {
+          expectVisible: selector,
+        }),
+        (error) => missing(error) && !error.message.includes(selector),
+      );
+    }
+    for (const n of [1, 2]) {
+      const transient = beforeCaptures(browser, async (page, count) => {
+        if (count === n) await page.locator('#ready').evaluate((el) => el.remove());
+      });
+      await assert.rejects(
+        collectPageSnapshot(transient, origin + '/expected', viewport, 2000, {
+          expectVisible: '#ready',
+        }),
+        missing,
+      );
+    }
   });
 
   part('sign-in redirects', async (browser) => {
@@ -895,6 +988,48 @@ test('captures pages in a stable and complete state', { concurrency }, async (t)
         return true;
       });
     }
+  });
+
+  part('a delayed frame after a video seek', async (browser) => {
+    // Simulate a compositor that reports the last playing frame before the rewound frame.
+    // Observe the first screenshot directly. A later repeat must not hide an early capture.
+    const delayed = {
+      newContext: async (options) => {
+        const context = await browser.newContext(options);
+        await context.addInitScript(() => {
+          const pause = globalThis.HTMLVideoElement.prototype.pause;
+          globalThis.HTMLVideoElement.prototype.pause = function () {
+            pause.call(this);
+            globalThis.requestAnimationFrame(() => {
+              globalThis.pausedBeforeSeek = !this.seeking && this.currentTime > 0;
+            });
+          };
+          let previous = true;
+          globalThis.HTMLVideoElement.prototype.requestVideoFrameCallback = function (callback) {
+            return setTimeout(() => {
+              const mediaTime = previous ? 0.5 : 0;
+              previous = false;
+              if (mediaTime === 0) globalThis.firstFrameReady = true;
+              callback(performance.now(), { mediaTime });
+            }, 60);
+          };
+          globalThis.HTMLVideoElement.prototype.cancelVideoFrameCallback = (id) => clearTimeout(id);
+        });
+        return context;
+      },
+    };
+    let ready = false;
+    let paused = false;
+    const observed = beforeCaptures(delayed, async (page, count) => {
+      if (count !== 1) return;
+      [ready, paused] = await page.evaluate(() => [
+        globalThis.firstFrameReady === true,
+        globalThis.pausedBeforeSeek === true,
+      ]);
+    });
+    await collectPageSnapshot(observed, `${origin}/video`, viewport, 15000);
+    assert.equal(ready, true, 'the first screenshot must wait for the rewound video frame');
+    assert.equal(paused, true, 'the last playing frame must settle before the seek');
   });
 
   part('a paused video, color schemes and content that appears on scroll', async (browser) => {

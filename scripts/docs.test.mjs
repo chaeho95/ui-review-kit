@@ -128,6 +128,22 @@ test('the npm homepage opens the same guide as the README', () => {
   assert.ok(read('README.md').includes(`](${homepage})`));
 });
 
+test('the mobile walkthrough links to each generated preview', async () => {
+  const { pricingPreviews } = await import('./build-demo-report.mjs');
+  const guide = read('docs/getting-started.md');
+  for (const file of Object.keys(pricingPreviews())) {
+    const url = homepage + file.replace(/index\.html$/, '');
+    assert.ok(guide.includes(`](${url})`), url);
+  }
+});
+
+test('the CLI and MCP screen checks use the pricing demo landmark', () => {
+  const demo = read('examples/demo-app/src/main.ts');
+  assert.equal(demo.match(/<main class="pricing-main">/g)?.length, 1);
+  assert.match(read('docs/compare.md'), /--expect-visible 'main\.pricing-main'/);
+  assert.match(read('docs/mcp.md'), /"expectVisible": "main\.pricing-main"/);
+});
+
 test('the README is a summary that links to every guide', () => {
   const readme = read('README.md');
   assert.ok(readme.split('\n').length <= 150, 'Move details to a guide');

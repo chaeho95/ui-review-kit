@@ -4,6 +4,7 @@ import type {
   NetworkKeyChange,
   NetworkRequestSummary,
   NetworkStatusChange,
+  OverflowChange,
   ReviewSummary,
   RouteDiffResult,
 } from './types.js';
@@ -48,9 +49,59 @@ export function normalizeConsoleFingerprint(
 function layoutKey(issue: LayoutIssue, removeAddress: (text: string) => string): string {
   return JSON.stringify([
     issue.type,
-    issue.selector,
+    issue.type === 'horizontal-overflow' ? (issue.elementPath ?? issue.selector) : issue.selector,
     issue.type === 'broken-image' ? removeAddress(issue.detail) : null,
   ]);
+}
+
+function overflowEdges(issue: LayoutIssue) {
+  if (issue.overflow) return issue.overflow;
+  // Dialogs and older reports only have a detail sentence. The page's scrollWidth
+  // can come from a different element, so use it only for the document fallback.
+  const viewport = /viewport width \((\d+)px/.exec(issue.detail);
+  const edge = /(?:right edge|Document scrollWidth) \((\d+)px\)/.exec(issue.detail);
+  const left = /left edge \(-(\d+)px\)/.exec(issue.detail);
+  if (!viewport || (!edge && !left)) return undefined;
+  return {
+    left: Number(left?.[1] ?? 0),
+    right: edge ? Math.max(0, Number(edge[1]) - Number(viewport[1])) : 0,
+  };
+}
+
+function observation(issue: LayoutIssue) {
+  const { selector, elementPath } = issue;
+  return {
+    selector,
+    ...(elementPath ? { elementPath } : {}),
+    ...overflowEdges(issue),
+  };
+}
+
+function compareOverflow(
+  base: LayoutIssue,
+  head: LayoutIssue,
+): { change: OverflowChange; increase?: string } {
+  const before = observation(base);
+  const after = observation(head);
+  const change: OverflowChange = {
+    base: before,
+    head: after,
+    match: before.elementPath || after.elementPath ? 'elementPath' : 'selector',
+    status: 'uncertain',
+  };
+  const changes: string[] = [];
+  let improved = false;
+  for (const side of ['left', 'right'] as const) {
+    const start = before[side];
+    const end = after[side];
+    if (start === undefined || end === undefined) return { change };
+    if (end < start) improved = true;
+    if (end > start) changes.push(`${side} from ${start}px to ${end}px`);
+  }
+  change.status = changes.length ? 'worsened' : improved ? 'improved' : 'unchanged';
+  return changes.length
+    ? { change, increase: `Overflow increased on the ${changes.join(' and the ')}.` }
+    : { change };
 }
 
 function strongestMessages(issues: ConsoleMessage[], removeAddress: (text: string) => string) {
@@ -67,11 +118,16 @@ export function diffLayoutIssues(
   baseIssues: LayoutIssue[],
   headIssues: LayoutIssue[],
   own: OwnAddress = NO_ADDRESS,
-): { newLayoutIssues: LayoutIssue[]; existingLayoutIssues: LayoutIssue[] } {
-  const baseKeys = new Set(baseIssues.map((issue) => layoutKey(issue, own.base)));
+): {
+  newLayoutIssues: LayoutIssue[];
+  existingLayoutIssues: LayoutIssue[];
+  overflowChanges: OverflowChange[];
+} {
+  const baseByKey = new Map(baseIssues.map((issue) => [layoutKey(issue, own.base), issue]));
   const seenHeadKeys = new Set<string>();
   const newLayoutIssues: LayoutIssue[] = [];
   const existingLayoutIssues: LayoutIssue[] = [];
+  const overflowChanges: OverflowChange[] = [];
 
   for (const issue of headIssues) {
     const key = layoutKey(issue, own.head);
@@ -80,14 +136,39 @@ export function diffLayoutIssues(
     }
     seenHeadKeys.add(key);
 
-    if (baseKeys.has(key)) {
-      existingLayoutIssues.push(issue);
-    } else {
+    const previous = baseByKey.get(key);
+    if (!previous) {
       newLayoutIssues.push(issue);
+      if (issue.type === 'horizontal-overflow')
+        overflowChanges.push({ status: 'new', match: 'none', head: observation(issue) });
+      continue;
     }
+    if (issue.type !== 'horizontal-overflow') {
+      existingLayoutIssues.push(issue);
+      continue;
+    }
+    const { change, increase } = compareOverflow(previous, issue);
+    overflowChanges.push(change);
+    if (increase)
+      newLayoutIssues.push({ ...issue, detail: `${issue.detail.replace(/\.$/, '')}. ${increase}` });
+    else existingLayoutIssues.push(issue);
   }
 
-  return { newLayoutIssues, existingLayoutIssues };
+  for (const [key, issue] of baseByKey) {
+    if (issue.type === 'horizontal-overflow' && !seenHeadKeys.has(key))
+      overflowChanges.push({ status: 'resolved', match: 'none', base: observation(issue) });
+  }
+
+  // With selectors alone, a rename can look like a removal plus an addition.
+  // Keep the two observations separate and retain the legacy failure policy.
+  const unmatched = overflowChanges.filter(({ match, base, head }) => {
+    const item = base ?? head;
+    return match === 'none' && item && !item.elementPath && !item.selector.includes('#');
+  });
+  if (unmatched.some((item) => item.base) && unmatched.some((item) => item.head))
+    for (const item of unmatched) item.status = 'uncertain';
+
+  return { newLayoutIssues, existingLayoutIssues, overflowChanges };
 }
 
 export function diffConsoleIssues(

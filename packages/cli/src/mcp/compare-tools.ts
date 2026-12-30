@@ -81,6 +81,7 @@ export function registerCompareUrls(server: McpServer, context: McpToolContext):
           ...(args.maxRoutes !== undefined ? { maxRoutes: args.maxRoutes } : {}),
           ...(viewports !== undefined ? { viewports } : {}),
           ...(mask !== undefined ? { mask } : {}),
+          ...(args.expectVisible !== undefined ? { expectVisible: args.expectVisible } : {}),
           ...(storageState !== undefined ? { storageState } : {}),
           ...(headers !== undefined ? { headers } : {}),
         });
@@ -184,6 +185,7 @@ export function registerCompareGitRef(server: McpServer, context: McpToolContext
               ...(args.maxRoutes !== undefined ? { maxRoutes: args.maxRoutes } : {}),
               ...(viewports !== undefined ? { viewports } : {}),
               ...(mask !== undefined ? { mask } : {}),
+              ...(args.expectVisible !== undefined ? { expectVisible: args.expectVisible } : {}),
               ...(storageState !== undefined ? { storageState } : {}),
               ...(headers !== undefined ? { headers } : {}),
             });

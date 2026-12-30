@@ -71,6 +71,24 @@ try {
     ],
   );
 
+  const compare = { baseUrl: base, headUrl: head, viewports: ['mobile'], timeout: 3000 };
+  const confirmed = await call('compare_urls', {
+    ...compare,
+    expectVisible: '#sign-in',
+    out: 'confirmed',
+  });
+  assert.equal(confirmed.checks[0].expectedVisibleConfirmed, true);
+  const wrong = await client.callTool({
+    name: 'compare_urls',
+    arguments: { ...compare, expectVisible: '#workspace', out: 'wrong' },
+  });
+  assert.equal(wrong.isError, true);
+  const failure = JSON.parse(wrong.content[0].text);
+  assert.match(failure.message, /Expected screen not verified/);
+  assert.match(failure.hint, /expectVisible/);
+  assert.ok(!JSON.stringify(wrong).includes('#workspace'));
+  assert.ok(!existsSync(path.join(cwd, 'wrong', 'report.json')));
+
   await call('audit_url', { url: head, viewports: ['mobile'], out: 'audit' });
   const image = await client.callTool({
     name: 'get_visual_diff',

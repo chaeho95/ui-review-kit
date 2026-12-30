@@ -98,6 +98,10 @@ Start a new session and [request a screenshot](#see-a-screenshot). Give the agen
 
 `compare_history` takes `reports`, two or more paths of `report.json` files from comparisons, oldest first. It returns the JSON of the [history command](reports.md#compare-report-history) with `nextSteps`, and it opens no browser.
 
+For `compare_urls` and `compare_git_ref`, check the tool's input schema before using `expectVisible`. The published 0.12.7 server lacks this option. Inspect both screenshots to confirm the page.
+
+To [require a visible element](compare.md#verify-the-screen) on both builds for every route, [build the CLI from source](development.md#generate-the-reports) through `pnpm run build`. In your client's server settings, use `node` as the command. Pass the absolute path to `packages/cli/dist/index.js` as the first argument and `mcp` as the second. Start a new session.
+
 ## See a screenshot
 
 With the [manual demo](development.md#run-two-servers-manually) running, send these arguments to `inspect_url`. For your own app, replace the URL and path. These JSON blocks are tool inputs. Keep them out of the client registration file.
@@ -136,6 +140,8 @@ To see the changed pixels, first call `compare_urls` with both servers. Use a di
 }
 ```
 
+If the schema lists `expectVisible`, you can add `"expectVisible": "main.pricing-main"` to the comparison above. Expect `checks[0].expectedVisibleConfirmed` to be true and `exitCode` to be 1 because of the demo regressions. A missing or ambiguous match returns a tool error. Check the sign-in state and selector before retrying.
+
 Read `checks[0].visual.summary` and pass the comparison's `out` to `get_visual_diff`.
 
 ```json
@@ -169,6 +175,8 @@ Keep the JSON indexes in the images directory with the PNGs. Each index maps the
 | `audit_url`                   | `checks[].warning`, `checks[].viewport.name` and accessibility findings |
 | `run_scenario`                | `results[].exitCode` and the `out` for each role                        |
 | `compare_history`             | `history[]` in the supplied order                                       |
+
+For comparisons, `ok` describes the exit policy. Check `checks[].visual.diffPixels` and any capture warnings even on a pass. The source build also returns `checks[].reviewRequired` for each comparison. A capture warning, a small pixel difference or an unexpected change in HTTP status can set it to true.
 
 Every tool except `get_visual_diff` declares an `outputSchema` and returns the same data in `structuredContent` and a text block. The schema names the main fields and allows others, so read it as a minimum. An error result has the text block only.
 

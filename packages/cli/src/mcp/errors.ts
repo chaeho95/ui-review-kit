@@ -45,6 +45,11 @@ export function toMcpErrorResult(error: unknown, tool: McpToolName) {
         );
       break;
     case 'RUNTIME_ERROR':
+      if (failure.message.startsWith('Expected screen not verified')) {
+        failure.hint =
+          'Check the route and sign-in state in both builds. Set expectVisible to a CSS selector unique to the expected screen.';
+        break;
+      }
       failure.hint = failure.message.startsWith('Failed to capture ')
         ? 'Check for stalled fonts or scripts. If capture needs more time, raise timeout in milliseconds.'
         : 'Check the reported cause and the out directory before you retry.';
