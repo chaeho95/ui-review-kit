@@ -128,6 +128,35 @@ test('leaves the policy and the crawl to the config file unless an input is set'
   }
 });
 
+test('passes expect-visible to the CLI as one argument', bash, (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'action screen '));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  assert.match(action, /^ {2}expect-visible:\n.*\n {4}required: false\n {4}default: ''$/m);
+  const cli = path.join(dir, 'cli.cjs');
+  writeFileSync(
+    cli,
+    'require("node:fs").writeFileSync(__dirname + "/argv.json", JSON.stringify(process.argv.slice(2)))',
+  );
+  for (const selector of ['', 'main [data-page="pricing"]', '#a; touch injected']) {
+    const result = runStep(
+      'id: run-review',
+      {
+        CLI_PATH: cli,
+        EXPECT_VISIBLE: selector,
+        OUT_DIR: dir,
+        GITHUB_OUTPUT: path.join(dir, 'o'),
+      },
+      dir,
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const argv = JSON.parse(readFileSync(path.join(dir, 'argv.json'), 'utf8'));
+    const at = argv.indexOf('--expect-visible');
+    const passed = at === -1 ? [] : argv.slice(at, at + 2);
+    assert.deepEqual(passed, selector ? ['--expect-visible', selector] : []);
+  }
+  assert.ok(!readdirSync(dir).includes('injected'));
+});
+
 /** Writes a package that has the files of `playwright` and prints its name with its arguments. */
 function fakePlaywright(folder, name) {
   mkdirSync(folder, { recursive: true });

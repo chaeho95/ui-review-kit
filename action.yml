@@ -50,6 +50,10 @@ inputs:
     description: Comma-separated CSS selectors to mask during screenshot capture.
     required: false
     default: ''
+  expect-visible:
+    description: CSS selector for one element that must be visible on every route of both builds. Needs CLI 0.13.0 or later.
+    required: false
+    default: ''
   storage-state:
     description: Path to a Playwright storageState JSON file for authenticated pages.
     required: false
@@ -157,6 +161,7 @@ runs:
         OUT_DIR: ${{ inputs.out }}
         TIMEOUT_MS: ${{ inputs.timeout }}
         MASK: ${{ inputs.mask }}
+        EXPECT_VISIBLE: ${{ inputs.expect-visible }}
         STORAGE_STATE: ${{ inputs.storage-state }}
         CONCURRENCY: ${{ inputs.concurrency }}
         URK_VERSION: ${{ inputs.version }}
@@ -203,6 +208,9 @@ runs:
         fi
         if [ -n "$MASK" ]; then
           ARGS+=(--mask "$MASK")
+        fi
+        if [ -n "$EXPECT_VISIBLE" ]; then
+          ARGS+=(--expect-visible "$EXPECT_VISIBLE")
         fi
         if [ -n "$STORAGE_STATE" ]; then
           ARGS+=(--storage-state "$STORAGE_STATE")
