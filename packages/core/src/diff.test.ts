@@ -399,6 +399,16 @@ describe('layout deduplication', () => {
     expect(diff.overflowChanges.map((change) => change.status)).toEqual(['new', 'resolved']);
   });
 
+  it('does not match equal elements below different IDs', () => {
+    const card = (scope: string) => ({
+      ...overflow(400, 'div.card'),
+      elementPath: `section#${scope}>div:1`,
+      occurrence: { scope, index: 1, count: 1 },
+    });
+    const diff = diffLayoutIssues([card('plans')], [card('offers')]);
+    expect(diff.newLayoutIssues).toEqual([card('offers')]);
+  });
+
   it('keeps to the position when the number of equal elements changed', () => {
     const card = (index: number, count: number) => ({
       ...overflow(400, 'div.card'),

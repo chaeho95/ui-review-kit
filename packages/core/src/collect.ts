@@ -487,20 +487,27 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
       return positions.get(element) ?? 1;
     };
     // An inserted sibling changes the position of the elements after it, but not their place
-    // among the elements with the same selector.
-    let places: Map<Element, number> | undefined;
+    // among the elements with the same selector below the same ID.
+    let places: Map<Element, { scope: string | undefined; index: number; key: string }> | undefined;
     const totals = new Map<string, number>();
-    const occurrence = (element: Element, selector: string) => {
+    const occurrence = (element: Element) => {
       if (!places) {
         places = new Map();
+        // Parents come before their children, so the scope of the parent is known.
         for (const other of document.querySelectorAll('body, body *')) {
-          const name = buildSelector(other);
-          const index = (totals.get(name) ?? 0) + 1;
-          places.set(other, index);
-          totals.set(name, index);
+          const parent = other.parentElement;
+          const scope = parent?.id || (parent ? places.get(parent)?.scope : undefined);
+          const key = JSON.stringify([scope, buildSelector(other)]);
+          const index = (totals.get(key) ?? 0) + 1;
+          places.set(other, { scope, index, key });
+          totals.set(key, index);
         }
       }
-      return { index: places.get(element) ?? 1, count: totals.get(selector) ?? 1 };
+      const place = places.get(element);
+      if (!place) return {};
+      const { scope, index, key } = place;
+      const count = totals.get(key) ?? index;
+      return { occurrence: { ...(scope === undefined ? {} : { scope }), index, count } };
     };
     const identity = (element: Element) => {
       const selector = buildSelector(element);
@@ -516,7 +523,7 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
       return {
         selector,
         ...(elementPath === selector ? {} : { elementPath }),
-        ...(element.id ? {} : { occurrence: occurrence(element, selector) }),
+        ...(element.id ? {} : occurrence(element)),
       };
     };
     const reported = new Set<Element>();
