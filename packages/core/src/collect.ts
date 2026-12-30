@@ -409,8 +409,26 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
 
     const viewportWidth = window.innerWidth;
     const scrollWidth = document.documentElement.scrollWidth;
+    // Classes can change during a refactor or be shared by several siblings.
+    const identity = (element: Element) => {
+      const selector = buildSelector(element);
+      const path: string[] = [];
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        if (node.id) {
+          path.push(`${node.localName}#${node.id}`);
+          break;
+        }
+        let index = 1;
+        for (let prev = node.previousElementSibling; prev; prev = prev.previousElementSibling) {
+          if (prev.localName === node.localName) index++;
+        }
+        path.push(`${node.localName}:${index}`);
+      }
+      const elementPath = path.reverse().join('>');
+      return elementPath === selector ? { selector } : { selector, elementPath };
+    };
+    const reported = new Set<Element>();
     if (scrollWidth > viewportWidth) {
-      const seenSelectors = new Set<string>();
       const allElements = Array.from(document.querySelectorAll('body *'));
       for (const element of allElements) {
         const rect = element.getBoundingClientRect();
@@ -418,25 +436,27 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
           continue;
         }
         if (rect.right > viewportWidth + 1) {
-          const selector = buildSelector(element);
-          if (!seenSelectors.has(selector)) {
-            seenSelectors.add(selector);
-            issues.push({
-              type: 'horizontal-overflow',
-              selector,
-              detail: `Element right edge (${Math.round(rect.right)}px) exceeds viewport width (${viewportWidth}px; scrollWidth=${scrollWidth}px)`,
-            });
-            if (seenSelectors.size >= 10) {
-              break;
-            }
+          reported.add(element);
+          issues.push({
+            type: 'horizontal-overflow',
+            ...identity(element),
+            overflow: {
+              left: rect.left < -1 ? -Math.round(rect.left) : 0,
+              right: Math.round(rect.right) - viewportWidth,
+            },
+            detail: `Element right edge (${Math.round(rect.right)}px) exceeds viewport width (${viewportWidth}px; scrollWidth=${scrollWidth}px)`,
+          });
+          if (reported.size >= 10) {
+            break;
           }
         }
       }
 
-      if (seenSelectors.size === 0) {
+      if (reported.size === 0) {
         issues.push({
           type: 'horizontal-overflow',
           selector: 'html',
+          overflow: { left: 0, right: scrollWidth - viewportWidth },
           detail: `Document scrollWidth (${scrollWidth}px) exceeds viewport width (${viewportWidth}px)`,
         });
       }
@@ -483,10 +503,11 @@ async function measurePage(page: Page, masks: Mask[]): Promise<PageState> {
         }
         if (clipped) continue;
         wide.push(part);
+        if (reported.has(part)) continue;
         const left = `left edge (${Math.round(rect.left)}px)`;
         issues.push({
           type: 'horizontal-overflow',
-          selector: buildSelector(part),
+          ...identity(part),
           detail: pastRight
             ? `Dialog content right edge (${Math.round(rect.right)}px) exceeds viewport width (${viewportWidth}px)${pastLeft ? ` and its ${left} is outside it` : ''}`
             : `Dialog content ${left} is outside the viewport width (${viewportWidth}px)`,

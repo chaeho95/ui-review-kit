@@ -169,7 +169,7 @@ export async function runReview(options: RunReviewOptions): Promise<ReviewReport
         base: addressRemover(baseSite, baseSnapshot.capturedUrl),
         head: addressRemover(headSite, headSnapshot.capturedUrl),
       };
-      const { newLayoutIssues, existingLayoutIssues } = diffLayoutIssues(
+      const { newLayoutIssues, existingLayoutIssues, overflowChanges } = diffLayoutIssues(
         baseSnapshot.layoutIssues,
         headSnapshot.layoutIssues,
         own,
@@ -193,6 +193,7 @@ export async function runReview(options: RunReviewOptions): Promise<ReviewReport
         screenshots,
         newLayoutIssues,
         existingLayoutIssues,
+        ...(overflowChanges.length ? { overflowChanges } : {}),
         newConsoleIssues,
         existingConsoleIssues,
         ...(captureWarnings.length > 0 ? { captureWarnings } : {}),

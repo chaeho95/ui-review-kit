@@ -182,6 +182,17 @@ let answerPartner;
 function startServer(variant) {
   const server = createServer((request, response) => {
     const pathname = (request.url ?? '/').split('?')[0];
+    if (pathname === '/overflow-growth' || pathname === '/renamed') {
+      const changed = variant === 'head';
+      const width = changed && pathname === '/overflow-growth' ? 520 : 380;
+      const name = changed && pathname === '/renamed' ? 'new' : 'old';
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.end(
+        `<body style="margin:0"><div class="${name}" style="width:380px">First</div>` +
+          `<div class="${name}" style="width:${width}px">Second</div></body>`,
+      );
+      return;
+    }
 
     if (pathname === '/pair') {
       // Tells whether the other side asked for the page while this request was open.
@@ -488,6 +499,20 @@ test('captures pages in a stable and complete state', { concurrency }, async (t)
     ]);
     assert.equal(tinted.diffPixels, 1440 * 900);
     assert.match(tinted.summary, /Main color change: #ffffff to #fafafa \(1,234,996 px\)\./);
+  });
+
+  part('overflow on a repeated element and a class change', async () => {
+    const report = await runReview({
+      baseUrl: origin,
+      headUrl: headOrigin,
+      viewports: [{ name: 'mobile', width: 375, height: 812 }],
+      routes: ['/overflow-growth', '/renamed'],
+    });
+    const [growth, renamed] = report.results;
+    assert.equal(growth.newLayoutIssues.length, 1);
+    assert.match(growth.newLayoutIssues[0].detail, /5px.*145px/);
+    assert.equal(renamed.newLayoutIssues.length, 0);
+    assert.equal(renamed.screenshots.diffPixels, 0);
   });
 
   part('sign-in redirects', async (browser) => {
