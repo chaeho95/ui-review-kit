@@ -107,6 +107,12 @@
       "type": "boolean",
       "description": "Open report.html in the default browser after completion."
     },
+    "expectVisible": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S",
+      "description": "CSS selector for an element unique to the expected screen. It must match one visible element on every route in both builds. Comparisons only."
+    },
     "mask": {
       "type": "array",
       "items": {

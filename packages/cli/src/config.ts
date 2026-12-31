@@ -41,6 +41,7 @@ export const ALLOWED_CONFIG_KEYS: ReadonlySet<string> = new Set([
   'failOn',
   'timeout',
   'open',
+  'expectVisible',
   'mask',
   'storageState',
   'headers',
@@ -69,6 +70,8 @@ export type ReviewConfig = {
   failOn?: FailOnMode;
   timeout?: number;
   open?: boolean;
+  /** CSS selector that must match one visible element on every route. Comparisons only. */
+  expectVisible?: string;
   mask?: string[];
   storageState?: string;
   headers?: Record<string, string>;
@@ -416,6 +419,15 @@ export function validateConfigObject(raw: unknown, filePath: string): ReviewConf
   }
   if (hasOwn(record, 'open')) {
     config.open = validateBooleanField(record.open, 'open', filePath);
+  }
+  if (hasOwn(record, 'expectVisible')) {
+    const value = record.expectVisible;
+    if (typeof value !== 'string' || value.trim().length === 0) {
+      throw new ConfigError(
+        `Invalid config file "${filePath}": "expectVisible" must be a non-empty CSS selector string.`,
+      );
+    }
+    config.expectVisible = value.trim();
   }
   if (hasOwn(record, 'mask')) {
     config.mask = validateMaskField(record.mask, filePath);

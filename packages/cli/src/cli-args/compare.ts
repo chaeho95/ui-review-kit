@@ -50,7 +50,7 @@ export function parseCompareArgs(
   let cliFailOn: FailOnMode | undefined;
   let cliOpen: boolean | undefined;
   let cliTimeoutMs: number | undefined;
-  let expectVisible: string | undefined;
+  let cliExpectVisible: string | undefined;
   let cliMask: string[] | undefined;
   let cliStorageState: string | undefined;
   let cliHeaders: Record<string, string> | undefined;
@@ -185,8 +185,8 @@ export function parseCompareArgs(
         cliTimeoutMs = parsePositiveInt(readValue(), '--timeout');
         break;
       case '--expect-visible':
-        expectVisible = readValue().trim();
-        if (!expectVisible)
+        cliExpectVisible = readValue().trim();
+        if (!cliExpectVisible)
           throw new CliUsageError('Flag "--expect-visible" requires a non-empty CSS selector.');
         break;
       case '--mask': {
@@ -287,6 +287,7 @@ export function parseCompareArgs(
         ? path.resolve(path.dirname(loadedConfig.filePath), loadedConfig.config.markdownOut)
         : undefined;
 
+  const expectVisible = cliExpectVisible ?? loadedConfig?.config.expectVisible;
   const mask = cliMask ?? loadedConfig?.config.mask;
   const headers = mergeHeaders(loadedConfig?.config.headers, cliHeaders);
   const concurrency = cliConcurrency ?? loadedConfig?.config.concurrency;

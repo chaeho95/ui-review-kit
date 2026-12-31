@@ -2,6 +2,10 @@
 
 # Upgrade notes
 
+## Changes after 0.13.1
+
+- **Config file.** Save [`expectVisible`](configuration.md#keys) to check on every comparison that both builds show the intended page. `--expect-visible` and the action input override it. Version 0.13.1 and earlier reject the key with exit code 2, so update every CLI that reads the file first.
+
 ## Upgrade to 0.13.1
 
 New to the CLI? [Install it and run your first check](getting-started.md). If you already use it, run `pnpm exec urk --version` in your project before updating. For migrations from [0.11](#results-that-can-differ) or [0.10](#changes-in-0110), read the changes that affect your workflow before comparing old and new results.

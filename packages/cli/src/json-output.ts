@@ -657,7 +657,7 @@ export function classifyCliError(error: unknown): AgentJsonError {
       error: {
         code: 'RUNTIME_ERROR',
         message,
-        hint: 'Check the route and sign-in state on both builds. Use --expect-visible with a CSS selector unique to the expected screen.',
+        hint: 'Check the route and sign-in state on both builds. Set --expect-visible or "expectVisible" in the config file to a CSS selector unique to the expected screen.',
       },
     };
   }
