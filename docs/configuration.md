@@ -58,7 +58,7 @@ If the file only contains shared settings such as `viewports`, pass the targets 
 
 ## How the values combine
 
-1. Command-line options override the file. Unset options use their defaults. Use `--no-crawl`, `--no-scroll-page` or `--no-open` to turn off a saved option.
+1. Command-line options override the file. Unset options use their defaults. Use `--no-crawl`, `--no-scroll-page` or `--no-open` to turn off a saved option. A saved `expectVisible` has no such flag. To compare a page without that element, pass another selector with `--expect-visible` or use `--no-config`.
 2. The CLI merges headers. For an identical header name, the command-line value wins. Use consistent capitalization. Check saved headers and sign-in state before targeting another server.
 3. If both command-line URLs name the same non-root path, query and fragment, the CLI skips the saved routes and prints a notice on stderr. The same applies to a specific page passed to `inspect`. Pass `--routes` explicitly to choose the pages.
 
@@ -96,6 +96,7 @@ If you save both URLs and the routes in the same file, the CLI uses them togethe
 | `viewports`             | `--viewports`                | `["desktop", "mobile"]`     | A list of `desktop`, `mobile`, sizes such as `1280x800` and named sizes such as `tablet:768x1024`                                      |
 | `colorScheme`           | `--color-scheme`             | `"light"`                   | `"light"` or `"dark"`                                                                                                                  |
 | `scrollPage`            | `--scroll-page`              | `false`                     | `true` scrolls each page before the capture                                                                                            |
+| `expectVisible`         | `--expect-visible`           | None                        | A CSS selector that must match [one visible element](compare.md#verify-the-screen) on every route in both builds. Comparisons only     |
 | `mask`                  | `--mask`                     | None                        | A list of CSS selectors to cover in the screenshots                                                                                    |
 | `storageState`          | `--storage-state`            | None                        | The path of a saved [sign-in state](auth.md)                                                                                           |
 | `headers`               | `--header`                   | None                        | An object with header names and values. Keep secrets out of a file that you commit                                                     |

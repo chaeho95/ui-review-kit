@@ -581,6 +581,7 @@ it('distinguishes an unverified screen from a failed navigation', () => {
   );
   expect(error.error.code).toBe('RUNTIME_ERROR');
   expect(error.error.hint).toContain('--expect-visible');
+  expect(error.error.hint).toContain('"expectVisible" in the config file');
 });
 
 it('suggests only available crops for size changes, mixed checks and legacy reports', () => {

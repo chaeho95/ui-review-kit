@@ -1,13 +1,14 @@
 // Runs the tools that 0.11.0 added through one stdio client. Pass the folder of an installed
 // package to check a published version. The default is the local build.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { deleteFolder } from './delete-folder.mjs';
 
 const installed = realpathSync(
@@ -91,6 +92,28 @@ try {
     assert.match(failure.hint, /expectVisible/);
     assert.ok(!JSON.stringify(wrong).includes('#workspace'));
     assert.ok(!existsSync(path.join(cwd, 'wrong', 'report.json')));
+  }
+
+  // A published version can predate the config key.
+  if (!process.argv[2]) {
+    const compare = async (expectVisible, ...args) => {
+      const config = { base, head, viewports: ['mobile'], timeout: 3000, expectVisible };
+      writeFileSync(path.join(cwd, 'screen.json'), JSON.stringify(config));
+      const options = ['--config', 'screen.json', '--out', 'config', '--no-open', '--json'];
+      const r = await promisify(execFile)(process.execPath, [cli, ...options, ...args], {
+        cwd,
+      }).catch((error) => error);
+      return { code: r.code ?? 0, stdout: r.stdout };
+    };
+    const wrong = await compare('#workspace');
+    assert.equal(wrong.code, 2, wrong.stdout);
+    assert.match(JSON.parse(wrong.stdout).error.message, /Expected screen not verified/);
+    assert.ok(!wrong.stdout.includes('#workspace'));
+    for (const args of [['#sign-in'], ['#workspace', '--expect-visible', '#sign-in']]) {
+      const right = await compare(...args);
+      assert.equal(right.code, 0, right.stdout);
+      assert.equal(JSON.parse(right.stdout).checks[0].expectedVisibleConfirmed, true);
+    }
   }
 
   await call('audit_url', { url: head, viewports: ['mobile'], out: 'audit' });

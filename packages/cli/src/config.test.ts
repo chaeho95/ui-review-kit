@@ -569,4 +569,34 @@ describe('config file loading and CLI merging', () => {
       expect(() => parse()).toThrow('"visualMinRegionPixels" must be a non-negative integer.');
     }
   });
+
+  it('reads expectVisible from the config file for both comparisons, below the flag', () => {
+    const dir = createTempDir();
+    const write = (expectVisible: unknown) =>
+      writeFileSync(
+        path.join(dir, 'ui-review-kit.config.json'),
+        JSON.stringify({
+          base: 'http://127.0.0.1:4173',
+          head: 'http://127.0.0.1:4174',
+          expectVisible,
+        }),
+        'utf8',
+      );
+    const parse = (...argv: string[]) => parseCliArgs(argv, { cwd: dir, isCI: true, isTTY: false });
+    const gitRef = ['--base-ref', 'main', '--serve-cmd', 'pnpm dev'];
+
+    write(' main :is(h1, h2) ');
+    for (const args of [[], gitRef]) {
+      expect(parse(...args)).toMatchObject({ expectVisible: 'main :is(h1, h2)' });
+      expect(parse(...args, '--expect-visible', '#pricing')).toMatchObject({
+        expectVisible: '#pricing',
+      });
+    }
+    expect(parse(...gitRef, '--no-config')).not.toHaveProperty('expectVisible');
+
+    for (const invalid of ['', '  ', 1, null, ['#private-marker']]) {
+      write(invalid);
+      expect(() => parse()).toThrow(/"expectVisible" must be a non-empty CSS selector string\.$/);
+    }
+  });
 });
