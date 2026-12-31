@@ -2,7 +2,7 @@
 
 # Commands and options
 
-After a [local install](getting-started.md#install), run `pnpm exec urk` in your project. In an npm project, use `npx urk` after installing `ui-review-kit`. For a one-time run, use the full package name, for example `pnpm dlx ui-review-kit@0.13.1 --help`.
+After a [local install](getting-started.md#install), run `pnpm exec urk` in your project. In an npm project, use `npx urk` after installing `ui-review-kit`. For a one-time run, use the full package name, for example `pnpm dlx ui-review-kit@0.13.2 --help`.
 
 The table uses `urk` for brevity. Replace `URL`, `REF` and the other uppercase arguments with your values. Quote server commands that contain spaces.
 

@@ -2,11 +2,7 @@
 
 # Upgrade notes
 
-## Changes after 0.13.1
-
-- **Config file.** Save [`expectVisible`](configuration.md#keys) to check on every comparison that both builds show the intended page. `--expect-visible` and the action input override it. Version 0.13.1 and earlier reject the key with exit code 2, so update every CLI that reads the file first.
-
-## Upgrade to 0.13.1
+## Upgrade to 0.13.2
 
 New to the CLI? [Install it and run your first check](getting-started.md). If you already use it, run `pnpm exec urk --version` in your project before updating. For migrations from [0.11](#results-that-can-differ) or [0.10](#changes-in-0110), read the changes that affect your workflow before comparing old and new results.
 
@@ -14,7 +10,7 @@ Updating the project dependency leaves version numbers in one-time commands, MCP
 
 | Entry point                            | What to update                                                                                                       |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Project dependency                     | Run `pnpm add -D ui-review-kit@0.13.1` and check `pnpm exec urk --version`. Install the requested browser if needed. |
+| Project dependency                     | Run `pnpm add -D ui-review-kit@0.13.2` and check `pnpm exec urk --version`. Install the requested browser if needed. |
 | One-time command or pinned MCP command | Update the version in `dlx` or `npx`. Restart the MCP client after changing its entry.                               |
 | Local MCP installation                 | Verify the registered Node.js and CLI paths. Restart the client.                                                     |
 | Copied agent guide                     | Review and preserve local edits before `pnpm exec urk init --skill --force` replaces files.                          |
@@ -23,6 +19,10 @@ Updating the project dependency leaves version numbers in one-time commands, MCP
 After updating, run `pnpm exec urk doctor` in the same shell. If the only warning concerns the [agent guide](agents.md#install-the-agent-guide), you can still run comparisons. Rerun a familiar route in a fresh `--out` folder. Check the route and account in both screenshots, then compare the result with the previous run.
 
 The `v0.13` action follows patch releases on that line unless you override the CLI version or path. A workflow pinned to `v0.12` stays on 0.12. Review the changes below before switching to `chaeho95/ui-review-kit@v0.13`.
+
+### What changed in 0.13.2
+
+- **Config file.** Save [`expectVisible`](configuration.md#keys) to check on every comparison that both builds show the intended page. `--expect-visible` and the action input override it. Version 0.13.1 and earlier reject the key with exit code 2, so update every CLI that reads the file first.
 
 ### What changed in 0.13.1
 

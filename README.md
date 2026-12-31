@@ -18,8 +18,8 @@ Run each command separately with Node.js 20 or later, pnpm and a POSIX shell. Th
 ```bash
 pnpm dlx playwright@1.66.1 install chromium
 demo=https://chaeho95.github.io/ui-review-kit/try
-pnpm dlx ui-review-kit@0.13.1 --no-config --base "$demo/base/" --head "$demo/head/" --routes / --viewports mobile --expect-visible '#pricing' --no-open --out .ui-review-kit/wide
-pnpm dlx ui-review-kit@0.13.1 --no-config --base "$demo/base/" --head "$demo/fixed/" --routes / --viewports mobile --expect-visible '#pricing' --no-open --out .ui-review-kit/recheck
+pnpm dlx ui-review-kit@0.13.2 --no-config --base "$demo/base/" --head "$demo/head/" --routes / --viewports mobile --expect-visible '#pricing' --no-open --out .ui-review-kit/wide
+pnpm dlx ui-review-kit@0.13.2 --no-config --base "$demo/base/" --head "$demo/fixed/" --routes / --viewports mobile --expect-visible '#pricing' --no-open --out .ui-review-kit/recheck
 ```
 
 Open `report.html` in each output folder. The second run restores the card from 520px to 380px. It exits with **0**, but the original 5px overflow remains. Zoom in beside "Active subscription" to find the missing 8 by 8 indicator. [Use the same steps on your app](#compare-one-page).
@@ -41,7 +41,7 @@ Run the first command once to install Chromium. The second runs the CLI with Nod
 
 ```bash
 pnpm dlx playwright@1.66.1 install chromium
-pnpm dlx ui-review-kit@0.13.1 --no-config \
+pnpm dlx ui-review-kit@0.13.2 --no-config \
   --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 \
   --routes / --viewports mobile --out .ui-review-kit/first --no-open
 ```
