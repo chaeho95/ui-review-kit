@@ -87,7 +87,7 @@ Two identical sign-in pages can pass a comparison. Use `--expect-visible` to req
 For the [local demo](development.md#run-two-servers-manually), leave both servers running and check the pricing page for `<main class="pricing-main">`.
 
 ```bash
-pnpm dlx ui-review-kit@0.13.1 --no-config \
+pnpm dlx ui-review-kit@0.13.2 --no-config \
   --base http://127.0.0.1:4173 --head http://127.0.0.1:4174 \
   --routes /pricing --viewports mobile --expect-visible 'main.pricing-main' \
   --out .ui-review-kit/pricing --no-open --json
@@ -95,7 +95,7 @@ pnpm dlx ui-review-kit@0.13.1 --no-config \
 
 Expect `checks[0].expectedVisibleConfirmed` to be true. The demo still exits with code 1 because the head build has deliberate regressions.
 
-This option works with URL and Git comparisons. In GitHub Actions, set the [`expect-visible` input](ci.md#set-the-inputs-of-the-action). To check every run, save it as [`expectVisible` in the config file](configuration.md#keys). The key needs a CLI newer than 0.13.1 and applies to all routes of the run. `inspect` ignores it. Each route and viewport must match exactly one element on each build. Playwright waits for it to become visible within `--timeout` and checks it around each capture. A missing, hidden or ambiguous match stops the run with exit code 2, even with `--fail-on none`. Discard older reports in the output folder.
+This option works with URL and Git comparisons. In GitHub Actions, set the [`expect-visible` input](ci.md#set-the-inputs-of-the-action). To check every run, save it as [`expectVisible` in the config file](configuration.md#keys). The key needs CLI 0.13.2 or later and applies to all routes of the run. `inspect` ignores it. Each route and viewport must match exactly one element on each build. Playwright waits for it to become visible within `--timeout` and checks it around each capture. A missing, hidden or ambiguous match stops the run with exit code 2, even with `--fail-on none`. Discard older reports in the output folder.
 
 Choose a marker that appears only when the right screen is ready. A shared navigation bar can appear on the wrong screen, and a visible element can still be covered. If each role or route needs a different selector, use separate runs or [role scenarios](scenarios.md). Without a selector, check the screenshots and capture warnings yourself.
 
