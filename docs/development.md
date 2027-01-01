@@ -203,7 +203,7 @@ The two largest cases use 1440 x 10000 images and 500 masks. The first compares 
 
 ## Change a guide
 
-`docs/README.md` sets the order of the guides. Add a new guide to that list and to the table in `README.md`. Include the category and links to adjacent guides. Keep the root README short because npm displays it on the package page. This test identifies broken links by file.
+`docs/README.md` sets the order of the guides. Add a new guide to that list and to the table in `README.md`. Include the category and links to adjacent guides. To show the guide on the website too, add it to the menu in `scripts/guide.html`. The website leaves out the `Project` guides and links to them on GitHub. Keep the root README short because npm displays it on the package page. This test identifies broken links by file.
 
 ```bash
 node --test scripts/docs.test.mjs

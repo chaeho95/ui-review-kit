@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Marked, Renderer } from 'marked';
 
@@ -24,55 +24,6 @@ const special = new Map([
   ['frameworks', 'examples/first-run/README.md'],
   ['demo', 'examples/demo-app/README.md'],
 ]);
-
-// Publish only the files that belong to the examples, even in a working checkout.
-const examples = [
-  'demo-app/index.html',
-  'demo-app/package.json',
-  'demo-app/roles/admin.json',
-  'demo-app/roles/roles.json',
-  'demo-app/roles/viewer.json',
-  'demo-app/src/main.ts',
-  'demo-app/src/styles.css',
-  'demo-app/tsconfig.json',
-  'demo-app/vite.config.ts',
-  'first-run/next/app/layout.jsx',
-  'first-run/next/app/page.jsx',
-  'first-run/next/app/pricing/page.jsx',
-  'first-run/next/app/pricing/pricing.module.css',
-  'first-run/next/next.config.mjs',
-  'first-run/next/package.json.example',
-  'first-run/next/ui-review-kit.config.json',
-  'first-run/vite/index.html',
-  'first-run/vite/package.json.example',
-  'first-run/vite/ui-review-kit.config.json',
-  'preview.mjs',
-].map((name) => 'examples/' + name);
-
-const sourceId = (file) => 'source--' + file.replace(/[/.]/g, '-');
-
-function sourcePage() {
-  const sections = examples.map((file) => {
-    const name = file.slice('examples/'.length);
-    return (
-      '<h2 id="' +
-      sourceId(file) +
-      '">' +
-      name +
-      '</h2><pre class="' +
-      file.split('.').at(-1) +
-      '"><code>' +
-      escape(read(file)) +
-      '</code></pre>'
-    );
-  });
-  return (
-    '<h1 id="source--example-files">Example files</h1><p>Copy a file below or <a href="' +
-    project +
-    '/tree/main/examples">open the examples on GitHub</a>.</p>' +
-    sections.join('\n')
-  );
-}
 
 function image(file, alt) {
   if (!/^docs\/assets\/[a-z0-9-]+\.png$/.test(file)) throw Error('Unexpected guide image: ' + file);
@@ -122,22 +73,17 @@ function resolve(file, url, pages) {
   else if (/^[a-z][a-z0-9+.-]*:|^\/|\\/i.test(link)) throw Error('Unexpected guide link: ' + link);
   else target = link ? path.posix.join(path.posix.dirname(file), link) : file;
   if (pages.has(target)) return '#' + pages.get(target) + (anchor ? '--' + anchor : '');
-  if (examples.includes(target)) return '#' + sourceId(target);
-  if (target === 'scripts/design-evidence.mjs') return prefix + target;
-  if (link.startsWith(prefix)) return url;
+  // Files that the site leaves out open on GitHub.
+  if (existsSync(new URL(target, root))) return prefix + target + (anchor ? '#' + anchor : '');
   throw Error('Missing target for ' + file + ': ' + url);
 }
 
-// The site leaves out the upgrade notes. Drop their list entries and join the pages around them.
-const withoutUpgradeNotes = (md) =>
+// The site leaves out the pages about the project itself, so it also drops them from its lists.
+const withoutProject = (md) =>
   md
-    .replace(/^\| \[Upgrade notes\]\(.*\n/gm, '')
-    .replace(/\[Upgrade notes\]\([^)]*\), /g, '')
-    .replace('[Next: Upgrade notes](upgrading.md)', '[Next: Development](development.md)')
-    .replace(
-      '[Previous: Upgrade notes](upgrading.md)',
-      '[Previous: Troubleshooting](troubleshooting.md)',
-    );
+    .replace(/^\| Project +\|.*\n/m, '')
+    .replace(/^## Project\n[\s\S]*$/m, '')
+    .replace(/ \| \[Next: Upgrade notes\]\(upgrading\.md\)/, '');
 
 function render(id, file, pages) {
   const renderer = new Renderer();
@@ -166,7 +112,7 @@ function render(id, file, pages) {
   };
   renderer.code = ({ text, lang }) =>
     '<pre class="' + escape(lang || 'text') + '"><code>' + escape(text) + '</code></pre>';
-  const md = withoutUpgradeNotes(read(file))
+  const md = withoutProject(read(file))
     .replace(/^---\n[\s\S]*?\n---\n/, '')
     .replace(/^\[!\[.+$/gm, '')
     .replace(/^<\/?details>|^<summary>.*<\/summary>$/gm, '');
@@ -178,19 +124,18 @@ export function buildGuide() {
   const order = Array.from(html.matchAll(/data-doc="([a-z-]+)"/g), (m) => m[1]);
   const pages = new Map(order.map((id) => [special.get(id) ?? 'docs/' + id + '.md', id]));
   const articles = Array.from(pages, ([file, id]) => {
-    const body = id === 'source' ? sourcePage() : render(id, file, pages);
-    const reference = id === 'source' ? 'examples/' : file;
+    const body = render(id, file, pages);
     return (
       '<article id="' +
       id +
       '" data-path="' +
-      reference +
+      file +
       '" tabindex="-1">' +
       body +
       '<footer><a href="#' +
       id +
       '">Top of this guide</a><span>' +
-      reference +
+      file +
       '</span></footer></article>'
     );
   });

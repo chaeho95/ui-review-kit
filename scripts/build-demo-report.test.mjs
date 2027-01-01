@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { checkAuditPage, checkDemoPage, checkScenarioPages } from './build-demo-report.mjs';
 
@@ -154,13 +154,22 @@ test('the guide includes the current documentation, examples and demo links', as
   const articles = attrs(/<article id="([^"]+)"/g);
   assert.deepEqual(articles, attrs(/data-doc="([^"]+)"/g));
   assert.ok(articles.includes('frameworks'));
+  const inRepository = ['upgrading', 'development'];
   for (const [, name] of readFileSync('docs/README.md', 'utf8').matchAll(/\]\(([a-z-]+)\.md\)/g))
-    assert.equal(articles.includes(name), name !== 'upgrading', name);
-  // The upgrade notes stay in the repository only.
+    assert.equal(articles.includes(name), !inRepository.includes(name), name);
+  // The pages about the project itself stay in the repository only.
   assert.doesNotMatch(html, /Upgrade notes|upgrading\.md/);
-  assert.match(html, /<a href="#development">Next: Development<\/a>/);
-  assert.match(html, /<a href="#troubleshooting">Previous: Troubleshooting<\/a>/);
-  assert.ok(html.includes('href="#source--examples-preview-mjs"'));
+  assert.doesNotMatch(
+    html,
+    />Project<|Example files|Upgrade notes|(?:href|id)="#?(?:development|source)/,
+  );
+  const source = 'https://github.com/chaeho95/ui-review-kit/blob/main/';
+  for (const file of ['docs/development.md#run-two-servers-manually', 'examples/preview.mjs'])
+    assert.ok(html.includes('href="' + source + file + '"'), file);
+  const linked = new Set(
+    attrs(/ href="https:\/\/github\.com\/chaeho95\/ui-review-kit\/blob\/main\/([^"#]+)/g),
+  );
+  for (const file of linked) assert.ok(existsSync(file), file);
   assert.ok(
     html.includes('href="https://chaeho95.github.io/ui-review-kit/demo/#check=4&amp;tab=issues"'),
   );
