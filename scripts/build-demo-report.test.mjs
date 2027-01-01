@@ -155,7 +155,11 @@ test('the guide includes the current documentation, examples and demo links', as
   assert.deepEqual(articles, attrs(/data-doc="([^"]+)"/g));
   assert.ok(articles.includes('frameworks'));
   for (const [, name] of readFileSync('docs/README.md', 'utf8').matchAll(/\]\(([a-z-]+)\.md\)/g))
-    assert.ok(articles.includes(name), name);
+    assert.equal(articles.includes(name), name !== 'upgrading', name);
+  // The upgrade notes stay in the repository only.
+  assert.doesNotMatch(html, /Upgrade notes|upgrading\.md/);
+  assert.match(html, /<a href="#development">Next: Development<\/a>/);
+  assert.match(html, /<a href="#troubleshooting">Previous: Troubleshooting<\/a>/);
   assert.ok(html.includes('href="#source--examples-preview-mjs"'));
   assert.ok(
     html.includes('href="https://chaeho95.github.io/ui-review-kit/demo/#check=4&amp;tab=issues"'),

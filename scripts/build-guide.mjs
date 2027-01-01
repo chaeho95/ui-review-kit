@@ -128,6 +128,17 @@ function resolve(file, url, pages) {
   throw Error('Missing target for ' + file + ': ' + url);
 }
 
+// The site leaves out the upgrade notes. Drop their list entries and join the pages around them.
+const withoutUpgradeNotes = (md) =>
+  md
+    .replace(/^\| \[Upgrade notes\]\(.*\n/gm, '')
+    .replace(/\[Upgrade notes\]\([^)]*\), /g, '')
+    .replace('[Next: Upgrade notes](upgrading.md)', '[Next: Development](development.md)')
+    .replace(
+      '[Previous: Upgrade notes](upgrading.md)',
+      '[Previous: Troubleshooting](troubleshooting.md)',
+    );
+
 function render(id, file, pages) {
   const renderer = new Renderer();
   const ids = new Set();
@@ -155,7 +166,7 @@ function render(id, file, pages) {
   };
   renderer.code = ({ text, lang }) =>
     '<pre class="' + escape(lang || 'text') + '"><code>' + escape(text) + '</code></pre>';
-  const md = read(file)
+  const md = withoutUpgradeNotes(read(file))
     .replace(/^---\n[\s\S]*?\n---\n/, '')
     .replace(/^\[!\[.+$/gm, '')
     .replace(/^<\/?details>|^<summary>.*<\/summary>$/gm, '');
